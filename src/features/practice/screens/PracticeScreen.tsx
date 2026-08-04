@@ -1,27 +1,32 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
+
+import { AvatarPlaceholder } from '../components/AvatarPlaceholder';
+import { MicrophoneButton } from '../components/MicrophoneButton';
+import { SessionStatus } from '../components/SessionStatus';
+import { SubtitleCard } from '../components/SubtitleCard';
 
 export function PracticeScreen() {
   return (
-    <View style={styles.container}>
-      <Text style={styles.title}>Practice</Text>
-      <Text style={styles.subtitle}>The practice experience will be added in the next phase.</Text>
-    </View>
+    <ScrollView contentContainerStyle={styles.content} contentInsetAdjustmentBehavior="automatic">
+      <SessionStatus />
+      <AvatarPlaceholder />
+      <SubtitleCard />
+      <View style={styles.microphoneArea}>
+        <MicrophoneButton />
+      </View>
+    </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    alignItems: 'center',
+  content: {
     flex: 1,
-    justifyContent: 'center',
     padding: 24,
+    paddingBottom: 32,
+    gap: 24,
   },
-  title: {
-    fontSize: 28,
-    fontWeight: '700',
-  },
-  subtitle: {
-    marginTop: 12,
-    textAlign: 'center',
+  microphoneArea: {
+    alignItems: 'center',
+    paddingTop: 4,
   },
 });
