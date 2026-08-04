@@ -2,14 +2,20 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { colors } from '@/theme/colors';
 
-export function SubtitleCard() {
+import type { SessionSubtitle } from '../types';
+
+type SubtitleCardProps = {
+  subtitle: SessionSubtitle;
+};
+
+export function SubtitleCard({ subtitle }: SubtitleCardProps) {
   return (
     <View style={styles.card}>
       <Text selectable style={styles.label}>
-        NOVA
+        {subtitle.speaker.toUpperCase()}
       </Text>
       <Text selectable style={styles.subtitle}>
-        Hi! I’m Nova. When you’re ready, tap the microphone and introduce yourself.
+        {subtitle.text}
       </Text>
     </View>
   );

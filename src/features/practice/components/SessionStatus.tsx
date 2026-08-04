@@ -2,12 +2,26 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { colors } from '@/theme/colors';
 
-export function SessionStatus() {
+import type { PracticeSessionStatus } from '../types';
+
+type SessionStatusProps = {
+  status: PracticeSessionStatus;
+};
+
+const labels: Record<PracticeSessionStatus, string> = {
+  connecting: 'Preparing your coach',
+  error: 'Session needs attention',
+  idle: 'Getting ready',
+  ready: 'Ready to practice',
+  recording: 'Listening',
+};
+
+export function SessionStatus({ status }: SessionStatusProps) {
   return (
-    <View accessibilityLabel="Session status: ready" style={styles.container}>
+    <View accessibilityLabel={`Session status: ${labels[status]}`} style={styles.container}>
       <View style={styles.indicator} />
       <Text selectable style={styles.label}>
-        Ready to practice
+        {labels[status]}
       </Text>
     </View>
   );

@@ -2,21 +2,32 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { colors } from '@/theme/colors';
 
-export function MicrophoneButton() {
+type MicrophoneButtonProps = {
+  disabled: boolean;
+  isRecording: boolean;
+  onPress: () => void;
+};
+
+export function MicrophoneButton({ disabled, isRecording, onPress }: MicrophoneButtonProps) {
   return (
     <View style={styles.container}>
       <Pressable
-        accessibilityHint="Audio capture will be enabled in a later phase."
-        accessibilityLabel="Microphone setup pending"
+        accessibilityHint={isRecording ? 'Stops audio recording.' : 'Starts audio recording.'}
+        accessibilityLabel={isRecording ? 'Stop recording' : 'Start recording'}
         accessibilityRole="button"
-        disabled
-        style={styles.button}
+        disabled={disabled}
+        onPress={onPress}
+        style={[
+          styles.button,
+          isRecording && styles.buttonRecording,
+          disabled && styles.buttonDisabled,
+        ]}
       >
         <View style={styles.microphoneStem} />
         <View style={styles.microphoneBody} />
       </Pressable>
       <Text selectable style={styles.label}>
-        Microphone setup arrives next
+        {isRecording ? 'Listening… tap to stop' : 'Tap to speak'}
       </Text>
     </View>
   );
@@ -32,8 +43,14 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     height: 76,
     justifyContent: 'center',
-    opacity: 0.85,
     width: 76,
+  },
+  buttonDisabled: {
+    opacity: 0.5,
+  },
+  buttonRecording: {
+    backgroundColor: '#E7F6EC',
+    borderColor: '#ABEFBE',
   },
   container: {
     alignItems: 'center',
