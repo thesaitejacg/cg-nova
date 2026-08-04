@@ -4,6 +4,9 @@
     "slug": "cg-nova",
     "version": "1.0.0",
     "scheme": "nova",
+    "autolinking": {
+      "nativeModulesDir": "./modules"
+    },
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
