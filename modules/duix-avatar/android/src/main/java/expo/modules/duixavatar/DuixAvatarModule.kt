@@ -1,5 +1,7 @@
 package expo.modules.duixavatar
 
+import ai.guiji.duix.sdk.client.VirtualModelUtil
+import expo.modules.kotlin.Promise
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
 
@@ -7,31 +9,43 @@ class DuixAvatarModule : Module() {
   override fun definition() = ModuleDefinition {
     Name("DuixAvatar")
 
+    Events("onStatusChange")
+
     Function("getAvailability") {
-      unavailableResult()
+      mapOf("isAvailable" to true, "reason" to null)
     }
 
-    AsyncFunction("initializeAsync") {
-      unavailableResult()
+    Function("isModelDownloaded") {
+      appContext.reactContext?.let {
+        VirtualModelUtil.checkBaseConfig(it) && VirtualModelUtil.checkModel(it, LEO_MODEL_URL)
+      } ?: false
     }
 
-    AsyncFunction("startSessionAsync") { _: String ->
-      unavailableResult()
+    AsyncFunction("initializeAsync") { promise: Promise ->
+      DuixAvatarView.requestInitialize(promise)
     }
 
-    AsyncFunction("setSubtitleAsync") { _: String ->
-      unavailableResult()
+    AsyncFunction("playBundledTestAudioAsync") { promise: Promise ->
+      val view = DuixAvatarView.activeView
+      if (view == null) {
+        promise.reject("ERR_DUIX_VIEW", "The DUIX avatar view is not mounted.", null)
+      } else {
+        view.playBundledTestAudio(promise)
+      }
     }
 
-    AsyncFunction("stopSessionAsync") {
-      unavailableResult()
+    AsyncFunction("stopAudioAsync") { promise: Promise ->
+      DuixAvatarView.activeView?.stopAudio()
+      promise.resolve(null)
     }
-  }
 
-  private fun unavailableResult(): Map<String, Any> {
-    return mapOf(
-      "isAvailable" to false,
-      "reason" to "DUIX SDK has not been linked into this Android build yet."
-    )
+    AsyncFunction("disposeAsync") { promise: Promise ->
+      DuixAvatarView.activeView?.dispose()
+      promise.resolve(null)
+    }
+
+    View(DuixAvatarView::class) {
+      Events("onStatusChange")
+    }
   }
 }

@@ -42,3 +42,6 @@ yarn-error.*
 
 # local Expo module build artifacts
 /modules/*/android/build/
+/modules/*/android/.gradle/
+/modules/*/android/duix-sdk/.cxx/
+/modules/*/android/duix-sdk/build/

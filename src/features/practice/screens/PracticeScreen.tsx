@@ -1,28 +1,38 @@
-import { useEffect } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { FlaskConical, Mic } from 'lucide-react-native';
+import { useCallback, useRef } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { useExpoAudioCapture } from '@/services/audio/useExpoAudioCapture';
+import { avatarService } from '@/services/avatar/avatarService';
 import { useSessionStore } from '@/state/sessionStore';
+import { colors } from '@/theme/colors';
+import { DuixAvatarView } from '../../../../modules/duix-avatar';
+import type { DuixAvatarStatus } from '../../../../modules/duix-avatar';
 
-import { AvatarPlaceholder } from '../components/AvatarPlaceholder';
-import { MicrophoneButton } from '../components/MicrophoneButton';
-import { SessionStatus } from '../components/SessionStatus';
-import { SubtitleCard } from '../components/SubtitleCard';
 import { usePracticeSession } from '../hooks/usePracticeSession';
 
 export function PracticeScreen() {
   const audioCapture = useExpoAudioCapture();
+  const hasStartedSession = useRef(false);
   const errorMessage = useSessionStore((state) => state.errorMessage);
   const markRecordingSaved = useSessionStore((state) => state.markRecordingSaved);
   const setError = useSessionStore((state) => state.setError);
   const setStatus = useSessionStore((state) => state.setStatus);
-  const status = useSessionStore((state) => state.status);
-  const subtitle = useSessionStore((state) => state.subtitle);
-  const { isStarting, startSession } = usePracticeSession();
+  const { startSession } = usePracticeSession();
 
-  useEffect(() => {
-    void startSession();
+  const startAvatar = useCallback(() => {
+    if (!hasStartedSession.current) {
+      hasStartedSession.current = true;
+      void startSession();
+    }
   }, [startSession]);
+
+  const handleStatus = useCallback(
+    (event: { nativeEvent: DuixAvatarStatus }) => {
+      if (event.nativeEvent.stage === 'error') setError(event.nativeEvent.message);
+    },
+    [setError],
+  );
 
   const handleMicrophonePress = async () => {
     try {
@@ -30,54 +40,78 @@ export function PracticeScreen() {
         const recording = await audioCapture.stop();
         markRecordingSaved(recording.uri);
         setStatus('ready');
-        return;
+      } else {
+        await audioCapture.start();
+        setStatus('recording');
       }
-
-      await audioCapture.start();
-      setStatus('recording');
     } catch (error) {
       setError(error instanceof Error ? error.message : 'Unable to access the microphone.');
     }
   };
 
+  const playTestAudio = async () => {
+    try {
+      await avatarService.playBundledTestAudio();
+    } catch (error) {
+      setError(error instanceof Error ? error.message : 'Leo is not ready yet.');
+    }
+  };
+
   return (
-    <ScrollView contentContainerStyle={styles.content} contentInsetAdjustmentBehavior="automatic">
-      <SessionStatus status={status} />
-      <AvatarPlaceholder />
-      <SubtitleCard subtitle={subtitle} />
-      {errorMessage ? (
-        <Text selectable style={styles.errorMessage}>
-          {errorMessage}
-        </Text>
-      ) : null}
-      <View style={styles.microphoneArea}>
-        <MicrophoneButton
-          disabled={
-            isStarting || status === 'connecting' || status === 'error' || status === 'idle'
-          }
-          isRecording={audioCapture.isRecording}
+    <View style={styles.screen}>
+      <DuixAvatarView onLayout={startAvatar} onStatusChange={handleStatus} style={styles.avatar} />
+      {errorMessage ? <Text style={styles.error}>{errorMessage}</Text> : null}
+      <View style={styles.controls}>
+        <Pressable
+          accessibilityLabel="Record voice"
           onPress={() => void handleMicrophonePress()}
-        />
+          style={[styles.control, audioCapture.isRecording && styles.controlActive]}
+        >
+          <Mic color={colors.textInverse} size={32} />
+        </Pressable>
+        <Pressable
+          accessibilityLabel="Play test audio"
+          onPress={() => void playTestAudio()}
+          style={styles.control}
+        >
+          <FlaskConical color={colors.textInverse} size={32} />
+        </Pressable>
       </View>
-    </ScrollView>
+      <Text style={styles.attribution}>Powered by Duix.com</Text>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  content: {
-    flex: 1,
-    padding: 24,
-    paddingBottom: 32,
-    gap: 24,
-  },
-  errorMessage: {
-    color: '#B42318',
-    fontSize: 14,
-    lineHeight: 20,
-    textAlign: 'center',
-  },
-  microphoneArea: {
+  attribution: { bottom: 20, color: colors.muted, fontSize: 12, position: 'absolute', right: 20 },
+  avatar: { backgroundColor: colors.background, flex: 1, width: '100%' },
+  control: {
     alignItems: 'center',
-    paddingTop: 4,
+    backgroundColor: colors.brand,
+    borderRadius: 32,
+    height: 64,
+    justifyContent: 'center',
+    width: 64,
   },
+  controlActive: { backgroundColor: colors.brandDark },
+  controls: {
+    bottom: 36,
+    flexDirection: 'row',
+    gap: 20,
+    justifyContent: 'center',
+    left: 0,
+    position: 'absolute',
+    right: 0,
+  },
+  error: {
+    backgroundColor: 'rgba(180, 35, 24, 0.9)',
+    color: colors.textInverse,
+    left: 24,
+    padding: 12,
+    position: 'absolute',
+    right: 24,
+    textAlign: 'center',
+    top: 24,
+  },
+  screen: { backgroundColor: colors.background, flex: 1 },
 });

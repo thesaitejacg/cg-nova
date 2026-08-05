@@ -1,22 +1,31 @@
-import type { ComponentProps } from 'react';
 import { Pressable, StyleSheet, Text } from 'react-native';
 
 import { colors } from '@/theme/colors';
 
-type PrimaryButtonProps = Pick<
-  ComponentProps<typeof Pressable>,
-  'accessibilityLabel' | 'onPress'
-> & {
+type PrimaryButtonProps = {
+  accessibilityLabel?: string;
+  disabled?: boolean;
   label: string;
+  onPress?: () => void;
 };
 
-export function PrimaryButton({ accessibilityLabel, label, onPress }: PrimaryButtonProps) {
+export function PrimaryButton({
+  accessibilityLabel,
+  disabled,
+  label,
+  onPress,
+}: PrimaryButtonProps) {
   return (
     <Pressable
       accessibilityLabel={accessibilityLabel ?? label}
       accessibilityRole="button"
+      disabled={disabled}
       onPress={onPress}
-      style={({ pressed }) => [styles.button, pressed && styles.buttonPressed]}
+      style={({ pressed }) => [
+        styles.button,
+        disabled && styles.buttonDisabled,
+        pressed && styles.buttonPressed,
+      ]}
     >
       <Text style={styles.label}>{label}</Text>
     </Pressable>
@@ -35,6 +44,9 @@ const styles = StyleSheet.create({
   },
   buttonPressed: {
     backgroundColor: colors.brandDark,
+  },
+  buttonDisabled: {
+    opacity: 0.5,
   },
   label: {
     color: colors.textInverse,
