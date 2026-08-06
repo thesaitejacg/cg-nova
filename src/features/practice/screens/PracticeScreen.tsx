@@ -1,7 +1,8 @@
-import { Mic } from 'lucide-react-native';
+import { Mic, X } from 'lucide-react-native';
 import { File, Paths } from 'expo-file-system';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useExpoAudioCapture } from '@/services/audio/useExpoAudioCapture';
 import { avatarService } from '@/services/avatar/avatarService';
@@ -12,21 +13,20 @@ import { DuixAvatarView } from '../../../../modules/duix-avatar';
 import type { DuixAvatarStatus } from '../../../../modules/duix-avatar';
 
 import { usePracticeSession } from '../hooks/usePracticeSession';
-import { SessionStatus } from '../components/SessionStatus';
 import { SubtitleCard } from '../components/SubtitleCard';
 
 export function PracticeScreen() {
   const hasStartedSession = useRef(false);
   const errorMessage = useSessionStore((state) => state.errorMessage);
+  const clearError = useSessionStore((state) => state.clearError);
   const markRecordingSaved = useSessionStore((state) => state.markRecordingSaved);
   const setError = useSessionStore((state) => state.setError);
   const setStatus = useSessionStore((state) => state.setStatus);
   const { startSession } = usePracticeSession();
   const session = useSessionStore((state) => state.session);
-  const status = useSessionStore((state) => state.status);
   const setSubtitle = useSessionStore((state) => state.setSubtitle);
   const subtitle = useSessionStore((state) => state.subtitle);
-  const [isCoachSpeaking, setCoachSpeaking] = useState(false);
+  const insets = useSafeAreaInsets();
   const [isReadyForLearner, setReadyForLearner] = useState(false);
   const coachAudioStarted = useRef(false);
   const pendingCoachText = useRef<string | null>(null);
@@ -47,7 +47,6 @@ export function PracticeScreen() {
         await avatarService.playAudioFile(file.uri);
       } catch (error) {
         coachAudioStarted.current = false;
-        setCoachSpeaking(false);
         setReadyForLearner(false);
         setError(error instanceof Error ? error.message : 'Unable to play coach audio.');
       }
@@ -63,7 +62,6 @@ export function PracticeScreen() {
           pendingCoachText.current = null;
         }
         coachAudioStarted.current = true;
-        setCoachSpeaking(true);
         setReadyForLearner(false);
         setStatus('speaking');
         void playCoachAudio(message.binary);
@@ -116,11 +114,9 @@ export function PracticeScreen() {
   const handleStatus = useCallback(
     (event: { nativeEvent: DuixAvatarStatus }) => {
       if (event.nativeEvent.stage === 'playing') {
-        setCoachSpeaking(true);
         setReadyForLearner(false);
       } else if (event.nativeEvent.stage === 'ready' && coachAudioStarted.current) {
         coachAudioStarted.current = false;
-        setCoachSpeaking(false);
         if (practiceWebSocketService.send({ event: 'coach_audio_finished' })) {
           setReadyForLearner(true);
           setStatus('ready');
@@ -166,12 +162,24 @@ export function PracticeScreen() {
   return (
     <View style={styles.screen}>
       <DuixAvatarView onLayout={startAvatar} onStatusChange={handleStatus} style={styles.avatar} />
-      <View style={styles.overlay}>
-        <SessionStatus status={isCoachSpeaking ? 'speaking' : status} />
+      <View style={[styles.captionOverlay, { bottom: insets.bottom + 120 }]}>
         <SubtitleCard subtitle={subtitle} />
       </View>
-      {errorMessage ? <Text style={styles.error}>{errorMessage}</Text> : null}
-      <View style={styles.controls}>
+      {errorMessage ? (
+        <View style={[styles.error, { top: insets.top + 12 }]}>
+          <Text selectable style={styles.errorText}>
+            {errorMessage}
+          </Text>
+          <Pressable
+            accessibilityLabel="Dismiss error"
+            onPress={clearError}
+            style={styles.dismissError}
+          >
+            <X color={colors.textInverse} size={20} />
+          </Pressable>
+        </View>
+      ) : null}
+      <View style={[styles.controls, { bottom: insets.bottom + 32 }]}>
         <Pressable
           accessibilityLabel="Record voice"
           disabled={
@@ -192,13 +200,13 @@ export function PracticeScreen() {
           <Mic color={colors.textInverse} size={32} />
         </Pressable>
       </View>
-      <Text style={styles.attribution}>Powered by Duix.com</Text>
+      <Text style={[styles.attribution, { bottom: insets.bottom + 8 }]}>Powered by Duix.com</Text>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  attribution: { bottom: 20, color: colors.muted, fontSize: 12, position: 'absolute', right: 20 },
+  attribution: { color: colors.muted, fontSize: 12, position: 'absolute', right: 20 },
   avatar: { backgroundColor: colors.background, flex: 1, width: '100%' },
   control: {
     alignItems: 'center',
@@ -208,12 +216,10 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     width: 64,
   },
-  overlay: {
-    gap: 12,
+  captionOverlay: {
     left: 24,
     position: 'absolute',
     right: 24,
-    top: 24,
   },
   controlActive: { backgroundColor: colors.brandDark },
   controlDisabled: { opacity: 0.45 },
@@ -227,14 +233,16 @@ const styles = StyleSheet.create({
     right: 0,
   },
   error: {
+    alignItems: 'center',
     backgroundColor: 'rgba(180, 35, 24, 0.9)',
-    color: colors.textInverse,
+    flexDirection: 'row',
+    gap: 12,
     left: 24,
     padding: 12,
     position: 'absolute',
     right: 24,
-    textAlign: 'center',
-    top: 24,
   },
+  errorText: { color: colors.textInverse, flex: 1, textAlign: 'center' },
+  dismissError: { padding: 4 },
   screen: { backgroundColor: colors.background, flex: 1 },
 });
