@@ -6,7 +6,10 @@
   "dependencies": {
     "@tanstack/react-query": "^5.101.4",
     "expo": "~57.0.10",
+    "expo-asset": "~57.0.8",
     "expo-audio": "~57.0.3",
+    "expo-constants": "~57.0.9",
+    "expo-file-system": "~57.0.1",
     "expo-linking": "~57.0.5",
     "expo-router": "~57.0.10",
     "expo-status-bar": "~57.0.1",

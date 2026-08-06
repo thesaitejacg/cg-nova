@@ -105,6 +105,22 @@ class DuixAvatarView(context: Context, appContext: AppContext) : ExpoView(contex
     }.start()
   }
 
+  fun playAudioFile(uri: String, promise: Promise) {
+    if (!isReady || duix == null) {
+      promise.reject("ERR_DUIX_NOT_READY", "Wait for the DUIX avatar to finish initializing.", null)
+      return
+    }
+
+    Thread {
+      try {
+        duix?.playAudio(uri)
+        promise.resolve(null)
+      } catch (error: Exception) {
+        promise.reject("ERR_DUIX_AUDIO", error.message ?: "Unable to play the coach audio.", error)
+      }
+    }.start()
+  }
+
   fun stopAudio() {
     duix?.stopAudio()
     status("ready", null, "Leo is ready")

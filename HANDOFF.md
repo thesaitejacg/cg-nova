@@ -150,7 +150,16 @@ Define typed protocol models and implement one session-owned WebSocket lifecycle
 6. Persist learner and assistant turns plus MinIO object keys.
 7. End/abandon safely on explicit end, provider failure, and disconnect.
 
-### Phase 4 — Expo audio/avatar integration — next
+### Phase 4 — Expo audio/avatar integration — in progress
+
+The frontend now uses Expo SDK 57 `useAudioStream` with 16 kHz mono int16 PCM,
+sends binary audio frames to the backend, writes incoming WAV responses to the
+cache, and forwards them to the DUIX native playback bridge. The new bridge is
+compiled successfully by `./gradlew :app:compileDebugKotlin`.
+
+Remaining Phase 4 verification is on-device: build/install the Android app,
+confirm microphone permission, speak through a live provider-backed session,
+and verify coach WAV playback and avatar lip sync.
 
 Add email identify and persistent profile state; model readiness then session creation; WebSocket by session ID; Expo SDK 57 useAudioStream with 16 kHz mono int16 PCM; binary PCM and audio_end; WAV cache playback through a DUIX native file method; captions/status/errors and graceful end.
 

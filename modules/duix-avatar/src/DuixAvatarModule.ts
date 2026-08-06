@@ -7,6 +7,7 @@ declare class DuixAvatarModule extends NativeModule<Record<string, never>> {
   isModelDownloaded(): boolean;
   initializeAsync(): Promise<DuixAvailability>;
   playBundledTestAudioAsync(): Promise<void>;
+  playAudioFileAsync(uri: string): Promise<void>;
   stopAudioAsync(): Promise<void>;
   disposeAsync(): Promise<void>;
 }

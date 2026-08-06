@@ -6,6 +6,7 @@ export interface AvatarService {
   isModelDownloaded(): boolean;
   initialize(): Promise<void>;
   playBundledTestAudio(): Promise<void>;
+  playAudioFile(uri: string): Promise<void>;
   startSession(session: PracticeSession): Promise<void>;
   stopSession(): Promise<void>;
   updateSubtitle(subtitle: SessionSubtitle): Promise<void>;
@@ -21,6 +22,8 @@ export class MockAvatarService implements AvatarService {
   public async initialize(): Promise<void> {}
 
   public async playBundledTestAudio(): Promise<void> {}
+
+  public async playAudioFile(): Promise<void> {}
 
   public async startSession(): Promise<void> {}
 
@@ -48,6 +51,10 @@ export class DuixAvatarService implements AvatarService {
 
   public async playBundledTestAudio(): Promise<void> {
     await DuixAvatarModule.playBundledTestAudioAsync();
+  }
+
+  public async playAudioFile(uri: string): Promise<void> {
+    await DuixAvatarModule.playAudioFileAsync(uri);
   }
 
   public async startSession(): Promise<void> {

@@ -1,4 +1,5 @@
 import { FlaskConical, Mic } from 'lucide-react-native';
+import { File, Paths } from 'expo-file-system';
 import { useCallback, useEffect, useRef } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
@@ -13,7 +14,11 @@ import type { DuixAvatarStatus } from '../../../../modules/duix-avatar';
 import { usePracticeSession } from '../hooks/usePracticeSession';
 
 export function PracticeScreen() {
-  const audioCapture = useExpoAudioCapture();
+  const audioCapture = useExpoAudioCapture((pcm) => {
+    if (practiceWebSocketService.getState() === 'open') {
+      practiceWebSocketService.sendAudio(pcm);
+    }
+  });
   const hasStartedSession = useRef(false);
   const errorMessage = useSessionStore((state) => state.errorMessage);
   const markRecordingSaved = useSessionStore((state) => state.markRecordingSaved);
@@ -23,8 +28,26 @@ export function PracticeScreen() {
   const session = useSessionStore((state) => state.session);
   const setSubtitle = useSessionStore((state) => state.setSubtitle);
 
+  const playCoachAudio = useCallback(
+    async (audio: ArrayBuffer) => {
+      try {
+        const file = new File(Paths.cache, `nova-coach-${Date.now()}.wav`);
+        file.create({ overwrite: true });
+        file.write(new Uint8Array(audio));
+        await avatarService.playAudioFile(file.uri);
+      } catch (error) {
+        setError(error instanceof Error ? error.message : 'Unable to play coach audio.');
+      }
+    },
+    [setError],
+  );
+
   useEffect(() => {
     const unsubscribe = practiceWebSocketService.subscribe((message) => {
+      if (message.event === 'audio' && message.binary) {
+        void playCoachAudio(message.binary);
+        return;
+      }
       const payload = message.payload as
         { coach_text?: string; message?: string; text?: string } | undefined;
       if (message.event === 'session_started' && payload?.coach_text) {
@@ -42,7 +65,7 @@ export function PracticeScreen() {
       }
     });
     return unsubscribe;
-  }, [setError, setStatus, setSubtitle]);
+  }, [playCoachAudio, setError, setStatus, setSubtitle]);
 
   useEffect(
     () => () => {
