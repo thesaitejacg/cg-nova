@@ -45,9 +45,9 @@ Native changes require a new device build:
 
 Useful checks:
 
-    npm run typecheck
-    npm run lint
-    npx expo export --platform android
+    bun run typecheck
+    bun run lint
+    bunx expo export --platform android
 
 ## Frontend integration status
 
@@ -171,8 +171,8 @@ Frontend:
 
     cd /Users/saiteja/Repos/cg-nova
     git switch feature/integration
-    npm run typecheck
-    npm run lint
+    bun run typecheck
+    bun run lint
     bunx expo run:android --device
 
 Before every checkpoint:
