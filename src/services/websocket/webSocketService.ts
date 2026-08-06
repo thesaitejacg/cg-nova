@@ -3,15 +3,17 @@ import { getEnvironment } from '@/config/env';
 export type WebSocketConnectionState = 'closed' | 'connecting' | 'open';
 
 export type WebSocketMessage = {
-  payload: unknown;
-  type: string;
+  event: string;
+  payload?: unknown;
+  binary?: ArrayBuffer;
 };
 
 export interface WebSocketService {
-  connect(): Promise<void>;
+  connect(sessionId: string): Promise<void>;
   disconnect(): void;
   getState(): WebSocketConnectionState;
-  send(message: WebSocketMessage): void;
+  send(message: { event: string; [key: string]: unknown }): void;
+  sendAudio(pcm: ArrayBuffer): void;
   subscribe(listener: (message: WebSocketMessage) => void): () => void;
 }
 
@@ -20,7 +22,7 @@ export class NativeWebSocketService implements WebSocketService {
   private socket: WebSocket | null = null;
   private state: WebSocketConnectionState = 'closed';
 
-  public connect(): Promise<void> {
+  public connect(sessionId: string): Promise<void> {
     if (this.state === 'open') {
       return Promise.resolve();
     }
@@ -33,7 +35,7 @@ export class NativeWebSocketService implements WebSocketService {
     this.state = 'connecting';
 
     return new Promise((resolve, reject) => {
-      const socket = new WebSocket(websocketUrl);
+      const socket = new WebSocket(`${websocketUrl}/realtime/ws/${sessionId}`);
       this.socket = socket;
 
       socket.onopen = () => {
@@ -41,6 +43,12 @@ export class NativeWebSocketService implements WebSocketService {
         resolve();
       };
       socket.onmessage = (event) => {
+        if (event.data instanceof ArrayBuffer) {
+          this.listeners.forEach((listener) =>
+            listener({ binary: event.data, event: 'audio', payload: null }),
+          );
+          return;
+        }
         const message = parseWebSocketMessage(event.data);
         if (message) {
           this.listeners.forEach((listener) => listener(message));
@@ -67,12 +75,19 @@ export class NativeWebSocketService implements WebSocketService {
     return this.state;
   }
 
-  public send(message: WebSocketMessage): void {
+  public send(message: { event: string; [key: string]: unknown }): void {
     if (this.state !== 'open' || !this.socket) {
       throw new Error('Cannot send a message while the WebSocket is closed.');
     }
 
     this.socket.send(JSON.stringify(message));
+  }
+
+  public sendAudio(pcm: ArrayBuffer): void {
+    if (this.state !== 'open' || !this.socket) {
+      throw new Error('Cannot send audio while the WebSocket is closed.');
+    }
+    this.socket.send(pcm);
   }
 
   public subscribe(listener: (message: WebSocketMessage) => void): () => void {
@@ -97,9 +112,11 @@ export class MockWebSocketService implements WebSocketService {
     return this.state;
   }
 
-  public send(message: WebSocketMessage): void {
+  public send(message: { event: string; [key: string]: unknown }): void {
     this.listeners.forEach((listener) => listener(message));
   }
+
+  public sendAudio(): void {}
 
   public subscribe(listener: (message: WebSocketMessage) => void): () => void {
     this.listeners.add(listener);
@@ -114,13 +131,12 @@ function parseWebSocketMessage(value: unknown): WebSocketMessage | null {
 
   try {
     const message: unknown = JSON.parse(value);
-    return message && typeof message === 'object' && 'type' in message
-      ? { payload: 'payload' in message ? message.payload : null, type: String(message.type) }
+    return message && typeof message === 'object' && 'event' in message
+      ? { payload: message, event: String(message.event) }
       : null;
   } catch {
     return null;
   }
 }
 
-// Use NativeWebSocketService after the backend event contract and reconnection policy are defined.
-export const practiceWebSocketService: WebSocketService = new MockWebSocketService();
+export const practiceWebSocketService: WebSocketService = new NativeWebSocketService();

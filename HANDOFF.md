@@ -9,8 +9,8 @@ This document is the continuation context for the frontend and its paired backen
 - Frontend: https://github.com/thesaitejacg/cg-nova.git
 - Backend: https://github.com/CodegnanITSolutionsPvtLtd/CG-Nova-Backend
 - Branch in both repositories: feature/integration
-- Frontend checkpoint: 227d54b feat: integrate Duix avatar with Expo Router
-- Backend checkpoints: 5b484cd, 5e5ddfe, 3ec0fb6, 4b2c5bd, 5ec5d1d
+- Frontend checkpoint: local Stage 3 integration changes are currently uncommitted
+- Backend checkpoints: 5b484cd, 5e5ddfe, 3ec0fb6, 4b2c5bd, 5ec5d1d, 1e7b774
 - Do not continue from main; integration work is isolated on feature/integration.
 
 ## Product target
@@ -49,16 +49,15 @@ Useful checks:
     npm run lint
     npx expo export --platform android
 
-## Frontend unfinished work
+## Frontend integration status
 
-Do not assume the app is connected to the backend.
-
-- practiceSessionApi.ts still exports MockPracticeSessionApi and uses placeholder /practice-sessions paths.
+- practiceSessionApi.ts now identifies the learner, creates a backend learning session, and uses the `/api` REST paths.
 - No email-identification screen or persistent profile store exists.
-- PracticeScreen still uses useExpoAudioCapture, which records a compressed file rather than streaming PCM.
-- No realtime WebSocket client exists.
+- PracticeScreen now connects to `/realtime/ws/{session_id}` and consumes typed text events.
+- The current Expo recorder still produces a compressed file rather than streaming PCM; this is the remaining Stage 4 audio-capture task.
+- The WebSocket client can send raw PCM ArrayBuffers and receives binary WAV frames, but WAV playback through DUIX is still pending.
 - Flask still plays the bundled local WAV and is a developer test control.
-- Environment example still points at placeholder port 3000 URLs.
+- Environment example points at backend port 9001 and includes a development learner email.
 - History UI is not in scope for the first integration; history must be persisted in the backend.
 - The vendored DUIX commit includes generated nested Gradle cache files; clean those deliberately before release, without deleting SDK source or required binaries.
 
@@ -139,7 +138,7 @@ UUIDv7, audit timestamps, Alembic baseline, Compose Postgres/Redis/MinIO, persis
 
 Temporary email profile and explicit session create/end routes. Commit: 4b2c5bd. Verify against containers and clean router/OpenAPI before relying on it.
 
-### Phase 3 — backend realtime contract
+### Phase 3 — backend realtime contract — complete
 
 Define typed protocol models and implement one session-owned WebSocket lifecycle:
 
@@ -151,7 +150,7 @@ Define typed protocol models and implement one session-owned WebSocket lifecycle
 6. Persist learner and assistant turns plus MinIO object keys.
 7. End/abandon safely on explicit end, provider failure, and disconnect.
 
-### Phase 4 — Expo integration
+### Phase 4 — Expo audio/avatar integration — next
 
 Add email identify and persistent profile state; model readiness then session creation; WebSocket by session ID; Expo SDK 57 useAudioStream with 16 kHz mono int16 PCM; binary PCM and audio_end; WAV cache playback through a DUIX native file method; captions/status/errors and graceful end.
 
@@ -182,4 +181,3 @@ Before every checkpoint:
     git log --oneline -5
 
 Never reset either repository or discard the vendored DUIX SDK. Keep frontend/backend commits separate and mention both hashes in handoff updates.
-

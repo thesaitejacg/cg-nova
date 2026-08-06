@@ -1,9 +1,10 @@
 import { FlaskConical, Mic } from 'lucide-react-native';
-import { useCallback, useRef } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { useExpoAudioCapture } from '@/services/audio/useExpoAudioCapture';
 import { avatarService } from '@/services/avatar/avatarService';
+import { practiceWebSocketService } from '@/services/websocket/webSocketService';
 import { useSessionStore } from '@/state/sessionStore';
 import { colors } from '@/theme/colors';
 import { DuixAvatarView } from '../../../../modules/duix-avatar';
@@ -19,6 +20,39 @@ export function PracticeScreen() {
   const setError = useSessionStore((state) => state.setError);
   const setStatus = useSessionStore((state) => state.setStatus);
   const { startSession } = usePracticeSession();
+  const session = useSessionStore((state) => state.session);
+  const setSubtitle = useSessionStore((state) => state.setSubtitle);
+
+  useEffect(() => {
+    const unsubscribe = practiceWebSocketService.subscribe((message) => {
+      const payload = message.payload as
+        { coach_text?: string; message?: string; text?: string } | undefined;
+      if (message.event === 'session_started' && payload?.coach_text) {
+        setSubtitle({ speaker: 'Nova', text: payload.coach_text });
+        setStatus('ready');
+      } else if (message.event === 'partial_transcript' || message.event === 'final_transcript') {
+        if (payload?.text) setSubtitle({ speaker: 'You', text: payload.text });
+      } else if (message.event === 'turn_result' && payload?.coach_text) {
+        setSubtitle({ speaker: 'Nova', text: payload.coach_text });
+        setStatus('ready');
+      } else if (message.event === 'processing') {
+        setStatus('connecting');
+      } else if (message.event === 'error') {
+        setError(payload?.message ?? 'Realtime session failed.');
+      }
+    });
+    return unsubscribe;
+  }, [setError, setStatus, setSubtitle]);
+
+  useEffect(
+    () => () => {
+      if (session && practiceWebSocketService.getState() === 'open') {
+        practiceWebSocketService.send({ event: 'end_session', status: 'abandoned' });
+        practiceWebSocketService.disconnect();
+      }
+    },
+    [session],
+  );
 
   const startAvatar = useCallback(() => {
     if (!hasStartedSession.current) {
@@ -39,6 +73,7 @@ export function PracticeScreen() {
       if (audioCapture.isRecording) {
         const recording = await audioCapture.stop();
         markRecordingSaved(recording.uri);
+        practiceWebSocketService.send({ event: 'audio_end' });
         setStatus('ready');
       } else {
         await audioCapture.start();
