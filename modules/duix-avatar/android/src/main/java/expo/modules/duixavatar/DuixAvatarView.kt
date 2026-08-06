@@ -8,6 +8,7 @@ import ai.guiji.duix.sdk.client.loader.ModelInfo
 import ai.guiji.duix.sdk.client.render.DUIXRenderer
 import ai.guiji.duix.sdk.client.render.DUIXTextureView
 import android.content.Context
+import android.net.Uri
 import android.opengl.GLSurfaceView
 import android.view.ViewGroup
 import android.widget.FrameLayout
@@ -113,7 +114,8 @@ class DuixAvatarView(context: Context, appContext: AppContext) : ExpoView(contex
 
     Thread {
       try {
-        duix?.playAudio(uri)
+        val audioPath = if (uri.startsWith("file://")) Uri.parse(uri).path ?: uri else uri
+        duix?.playAudio(audioPath)
         promise.resolve(null)
       } catch (error: Exception) {
         promise.reject("ERR_DUIX_AUDIO", error.message ?: "Unable to play the coach audio.", error)

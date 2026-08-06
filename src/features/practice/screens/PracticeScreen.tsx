@@ -43,6 +43,7 @@ export function PracticeScreen() {
         file.write(new Uint8Array(audio));
         await avatarService.playAudioFile(file.uri);
       } catch (error) {
+        setCoachSpeaking(false);
         setError(error instanceof Error ? error.message : 'Unable to play coach audio.');
       }
     },
