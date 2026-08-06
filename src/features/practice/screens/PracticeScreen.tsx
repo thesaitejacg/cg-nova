@@ -62,6 +62,8 @@ export function PracticeScreen() {
         setStatus('connecting');
       } else if (message.event === 'error') {
         setError(payload?.message ?? 'Realtime session failed.');
+      } else if (message.event === 'connection_closed') {
+        setError(payload?.message ?? 'Realtime connection closed. Start a new session.');
       }
     });
     return unsubscribe;
@@ -96,7 +98,10 @@ export function PracticeScreen() {
       if (audioCapture.isRecording) {
         const recording = await audioCapture.stop();
         markRecordingSaved(recording.uri);
-        practiceWebSocketService.send({ event: 'audio_end' });
+        if (!practiceWebSocketService.send({ event: 'audio_end' })) {
+          setError('Realtime connection closed. Start a new session.');
+          return;
+        }
         setStatus('ready');
       } else {
         await audioCapture.start();
@@ -122,8 +127,13 @@ export function PracticeScreen() {
       <View style={styles.controls}>
         <Pressable
           accessibilityLabel="Record voice"
+          disabled={!session || practiceWebSocketService.getState() !== 'open'}
           onPress={() => void handleMicrophonePress()}
-          style={[styles.control, audioCapture.isRecording && styles.controlActive]}
+          style={[
+            styles.control,
+            audioCapture.isRecording && styles.controlActive,
+            (!session || practiceWebSocketService.getState() !== 'open') && styles.controlDisabled,
+          ]}
         >
           <Mic color={colors.textInverse} size={32} />
         </Pressable>
@@ -152,6 +162,7 @@ const styles = StyleSheet.create({
     width: 64,
   },
   controlActive: { backgroundColor: colors.brandDark },
+  controlDisabled: { opacity: 0.45 },
   controls: {
     bottom: 36,
     flexDirection: 'row',

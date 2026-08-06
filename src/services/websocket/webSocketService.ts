@@ -12,8 +12,8 @@ export interface WebSocketService {
   connect(sessionId: string): Promise<void>;
   disconnect(): void;
   getState(): WebSocketConnectionState;
-  send(message: { event: string; [key: string]: unknown }): void;
-  sendAudio(pcm: ArrayBuffer): void;
+  send(message: { event: string; [key: string]: unknown }): boolean;
+  sendAudio(pcm: ArrayBuffer): boolean;
   subscribe(listener: (message: WebSocketMessage) => void): () => void;
 }
 
@@ -61,6 +61,12 @@ export class NativeWebSocketService implements WebSocketService {
       socket.onclose = () => {
         this.state = 'closed';
         this.socket = null;
+        this.listeners.forEach((listener) =>
+          listener({
+            event: 'connection_closed',
+            payload: { message: 'Realtime connection closed.' },
+          }),
+        );
       };
     });
   }
@@ -75,19 +81,21 @@ export class NativeWebSocketService implements WebSocketService {
     return this.state;
   }
 
-  public send(message: { event: string; [key: string]: unknown }): void {
+  public send(message: { event: string; [key: string]: unknown }): boolean {
     if (this.state !== 'open' || !this.socket) {
-      throw new Error('Cannot send a message while the WebSocket is closed.');
+      return false;
     }
 
     this.socket.send(JSON.stringify(message));
+    return true;
   }
 
-  public sendAudio(pcm: ArrayBuffer): void {
+  public sendAudio(pcm: ArrayBuffer): boolean {
     if (this.state !== 'open' || !this.socket) {
-      throw new Error('Cannot send audio while the WebSocket is closed.');
+      return false;
     }
     this.socket.send(pcm);
+    return true;
   }
 
   public subscribe(listener: (message: WebSocketMessage) => void): () => void {
@@ -112,11 +120,14 @@ export class MockWebSocketService implements WebSocketService {
     return this.state;
   }
 
-  public send(message: { event: string; [key: string]: unknown }): void {
+  public send(message: { event: string; [key: string]: unknown }): boolean {
     this.listeners.forEach((listener) => listener(message));
+    return true;
   }
 
-  public sendAudio(): void {}
+  public sendAudio(): boolean {
+    return true;
+  }
 
   public subscribe(listener: (message: WebSocketMessage) => void): () => void {
     this.listeners.add(listener);
