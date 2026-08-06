@@ -9,6 +9,8 @@ type SubtitleCardProps = {
 };
 
 export function SubtitleCard({ subtitle }: SubtitleCardProps) {
+  if (!subtitle.text) return null;
+
   return (
     <View style={styles.card}>
       <Text selectable style={styles.label}>
