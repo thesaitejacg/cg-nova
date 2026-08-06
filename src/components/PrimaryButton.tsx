@@ -4,6 +4,7 @@ import { colors } from '@/theme/colors';
 
 type PrimaryButtonProps = {
   accessibilityLabel?: string;
+  compact?: boolean;
   disabled?: boolean;
   label: string;
   onPress?: () => void;
@@ -11,6 +12,7 @@ type PrimaryButtonProps = {
 
 export function PrimaryButton({
   accessibilityLabel,
+  compact = false,
   disabled,
   label,
   onPress,
@@ -23,11 +25,12 @@ export function PrimaryButton({
       onPress={onPress}
       style={({ pressed }) => [
         styles.button,
+        compact && styles.buttonCompact,
         disabled && styles.buttonDisabled,
         pressed && styles.buttonPressed,
       ]}
     >
-      <Text style={styles.label}>{label}</Text>
+      <Text style={[styles.label, compact && styles.labelCompact]}>{label}</Text>
     </Pressable>
   );
 }
@@ -45,6 +48,7 @@ const styles = StyleSheet.create({
   buttonPressed: {
     backgroundColor: colors.brandDark,
   },
+  buttonCompact: { minHeight: 44, paddingHorizontal: 16 },
   buttonDisabled: {
     opacity: 0.5,
   },
@@ -53,4 +57,5 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: '700',
   },
+  labelCompact: { fontSize: 14 },
 });

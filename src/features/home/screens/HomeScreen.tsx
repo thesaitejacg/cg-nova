@@ -85,7 +85,11 @@ export function HomeScreen() {
                 />
               </>
             ) : (
-              <PrimaryButton label="Download Leo" onPress={() => setDownloadStarted(true)} />
+              <PrimaryButton
+                compact
+                label="Download Leo"
+                onPress={() => setDownloadStarted(true)}
+              />
             )}
           </View>
         </View>
@@ -117,12 +121,12 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     borderRadius: 24,
     borderWidth: 1,
-    gap: 16,
-    padding: 24,
+    gap: 8,
+    padding: 14,
     width: '100%',
   },
-  modalCopy: { color: colors.textSubtle, fontSize: 16, lineHeight: 24 },
-  modalTitle: { color: colors.text, fontSize: 24, fontWeight: '800' },
+  modalCopy: { color: colors.textSubtle, fontSize: 14, lineHeight: 20 },
+  modalTitle: { color: colors.text, fontSize: 22, fontWeight: '800' },
   progressFill: { backgroundColor: colors.brand, borderRadius: 99, height: '100%' },
   progressTrack: {
     backgroundColor: colors.brandSoft,
