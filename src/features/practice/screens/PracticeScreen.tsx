@@ -23,6 +23,7 @@ export function PracticeScreen() {
   const setStatus = useSessionStore((state) => state.setStatus);
   const { startSession } = usePracticeSession();
   const session = useSessionStore((state) => state.session);
+  const status = useSessionStore((state) => state.status);
   const setSubtitle = useSessionStore((state) => state.setSubtitle);
   const subtitle = useSessionStore((state) => state.subtitle);
   const [isCoachSpeaking, setCoachSpeaking] = useState(false);
@@ -134,7 +135,7 @@ export function PracticeScreen() {
     <View style={styles.screen}>
       <DuixAvatarView onLayout={startAvatar} onStatusChange={handleStatus} style={styles.avatar} />
       <View style={styles.overlay}>
-        <SessionStatus status={isCoachSpeaking ? 'speaking' : session ? 'ready' : 'connecting'} />
+        <SessionStatus status={isCoachSpeaking ? 'speaking' : status} />
         <SubtitleCard subtitle={subtitle} />
       </View>
       {errorMessage ? <Text style={styles.error}>{errorMessage}</Text> : null}
