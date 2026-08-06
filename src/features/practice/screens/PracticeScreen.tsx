@@ -1,6 +1,6 @@
 import { FlaskConical, Mic } from 'lucide-react-native';
 import { File, Paths } from 'expo-file-system';
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { useExpoAudioCapture } from '@/services/audio/useExpoAudioCapture';
@@ -12,6 +12,8 @@ import { DuixAvatarView } from '../../../../modules/duix-avatar';
 import type { DuixAvatarStatus } from '../../../../modules/duix-avatar';
 
 import { usePracticeSession } from '../hooks/usePracticeSession';
+import { SessionStatus } from '../components/SessionStatus';
+import { SubtitleCard } from '../components/SubtitleCard';
 
 export function PracticeScreen() {
   const hasStartedSession = useRef(false);
@@ -22,6 +24,8 @@ export function PracticeScreen() {
   const { startSession } = usePracticeSession();
   const session = useSessionStore((state) => state.session);
   const setSubtitle = useSessionStore((state) => state.setSubtitle);
+  const subtitle = useSessionStore((state) => state.subtitle);
+  const [isCoachSpeaking, setCoachSpeaking] = useState(false);
   const audioCapture = useExpoAudioCapture((pcm) => {
     if (practiceWebSocketService.getState() === 'open') {
       if (!practiceWebSocketService.sendAudio(pcm)) {
@@ -47,6 +51,7 @@ export function PracticeScreen() {
   useEffect(() => {
     const unsubscribe = practiceWebSocketService.subscribe((message) => {
       if (message.event === 'audio' && message.binary) {
+        setCoachSpeaking(true);
         void playCoachAudio(message.binary);
         return;
       }
@@ -92,6 +97,7 @@ export function PracticeScreen() {
 
   const handleStatus = useCallback(
     (event: { nativeEvent: DuixAvatarStatus }) => {
+      setCoachSpeaking(event.nativeEvent.stage === 'playing');
       if (event.nativeEvent.stage === 'error') setError(event.nativeEvent.message);
     },
     [setError],
@@ -127,16 +133,21 @@ export function PracticeScreen() {
   return (
     <View style={styles.screen}>
       <DuixAvatarView onLayout={startAvatar} onStatusChange={handleStatus} style={styles.avatar} />
+      <View style={styles.overlay}>
+        <SessionStatus status={isCoachSpeaking ? 'speaking' : session ? 'ready' : 'connecting'} />
+        <SubtitleCard subtitle={subtitle} />
+      </View>
       {errorMessage ? <Text style={styles.error}>{errorMessage}</Text> : null}
       <View style={styles.controls}>
         <Pressable
           accessibilityLabel="Record voice"
-          disabled={!session || practiceWebSocketService.getState() !== 'open'}
+          disabled={!session || practiceWebSocketService.getState() !== 'open' || isCoachSpeaking}
           onPress={() => void handleMicrophonePress()}
           style={[
             styles.control,
             audioCapture.isRecording && styles.controlActive,
-            (!session || practiceWebSocketService.getState() !== 'open') && styles.controlDisabled,
+            (!session || practiceWebSocketService.getState() !== 'open' || isCoachSpeaking) &&
+              styles.controlDisabled,
           ]}
         >
           <Mic color={colors.textInverse} size={32} />
@@ -164,6 +175,13 @@ const styles = StyleSheet.create({
     height: 64,
     justifyContent: 'center',
     width: 64,
+  },
+  overlay: {
+    gap: 12,
+    left: 24,
+    position: 'absolute',
+    right: 24,
+    top: 24,
   },
   controlActive: { backgroundColor: colors.brandDark },
   controlDisabled: { opacity: 0.45 },

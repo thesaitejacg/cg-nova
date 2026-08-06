@@ -14,6 +14,7 @@ const labels: Record<PracticeSessionStatus, string> = {
   idle: 'Getting ready',
   ready: 'Ready to practice',
   recording: 'Listening',
+  speaking: 'Leo is speaking',
 };
 
 export function SessionStatus({ status }: SessionStatusProps) {

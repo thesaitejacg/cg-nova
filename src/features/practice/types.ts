@@ -1,4 +1,5 @@
-export type PracticeSessionStatus = 'idle' | 'connecting' | 'ready' | 'recording' | 'error';
+export type PracticeSessionStatus =
+  'idle' | 'connecting' | 'ready' | 'recording' | 'speaking' | 'error';
 
 export type PracticeSession = {
   id: string;

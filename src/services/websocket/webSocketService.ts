@@ -19,6 +19,7 @@ export interface WebSocketService {
 
 export class NativeWebSocketService implements WebSocketService {
   private readonly listeners = new Set<(message: WebSocketMessage) => void>();
+  private lastTextMessage: WebSocketMessage | null = null;
   private socket: WebSocket | null = null;
   private state: WebSocketConnectionState = 'closed';
 
@@ -33,6 +34,7 @@ export class NativeWebSocketService implements WebSocketService {
 
     const { websocketUrl } = getEnvironment();
     this.state = 'connecting';
+    this.lastTextMessage = null;
 
     return new Promise((resolve, reject) => {
       const socket = new WebSocket(`${websocketUrl}/realtime/ws/${sessionId}`);
@@ -51,6 +53,7 @@ export class NativeWebSocketService implements WebSocketService {
         }
         const message = parseWebSocketMessage(event.data);
         if (message) {
+          this.lastTextMessage = message;
           this.listeners.forEach((listener) => listener(message));
         }
       };
@@ -109,6 +112,9 @@ export class NativeWebSocketService implements WebSocketService {
 
   public subscribe(listener: (message: WebSocketMessage) => void): () => void {
     this.listeners.add(listener);
+    if (this.state === 'open' && this.lastTextMessage) {
+      listener(this.lastTextMessage);
+    }
     return () => this.listeners.delete(listener);
   }
 }
