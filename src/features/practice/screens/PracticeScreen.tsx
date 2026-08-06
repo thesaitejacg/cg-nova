@@ -27,6 +27,8 @@ export function PracticeScreen() {
   const setSubtitle = useSessionStore((state) => state.setSubtitle);
   const subtitle = useSessionStore((state) => state.subtitle);
   const [isCoachSpeaking, setCoachSpeaking] = useState(false);
+  const [isReadyForLearner, setReadyForLearner] = useState(false);
+  const coachAudioStarted = useRef(false);
   const pendingCoachText = useRef<string | null>(null);
   const audioCapture = useExpoAudioCapture((pcm) => {
     if (practiceWebSocketService.getState() === 'open') {
@@ -44,7 +46,9 @@ export function PracticeScreen() {
         file.write(new Uint8Array(audio));
         await avatarService.playAudioFile(file.uri);
       } catch (error) {
+        coachAudioStarted.current = false;
         setCoachSpeaking(false);
+        setReadyForLearner(false);
         setError(error instanceof Error ? error.message : 'Unable to play coach audio.');
       }
     },
@@ -58,7 +62,10 @@ export function PracticeScreen() {
           setSubtitle({ speaker: 'Nova', text: pendingCoachText.current });
           pendingCoachText.current = null;
         }
+        coachAudioStarted.current = true;
         setCoachSpeaking(true);
+        setReadyForLearner(false);
+        setStatus('speaking');
         void playCoachAudio(message.binary);
         return;
       }
@@ -66,19 +73,23 @@ export function PracticeScreen() {
         { coach_text?: string; message?: string; text?: string } | undefined;
       if (message.event === 'session_started' && payload?.coach_text) {
         pendingCoachText.current = payload.coach_text;
-        setStatus('ready');
+        setReadyForLearner(false);
+        setStatus('connecting');
       } else if (message.event === 'partial_transcript' || message.event === 'final_transcript') {
         if (payload?.text) setSubtitle({ speaker: 'You', text: payload.text });
       } else if (message.event === 'turn_result' && payload?.coach_text) {
         pendingCoachText.current = payload.coach_text;
+        setReadyForLearner(false);
         setStatus('connecting');
       } else if (message.event === 'processing') {
         setStatus('connecting');
       } else if (message.event === 'error') {
         setError(payload?.message ?? 'Realtime session failed.');
       } else if (message.event === 'connection_closed') {
+        setReadyForLearner(false);
         setError(payload?.message ?? 'Realtime connection closed. Start a new session.');
       } else if (message.event === 'connection_error') {
+        setReadyForLearner(false);
         setError(payload?.message ?? 'Realtime connection failed. Check the backend URL.');
       }
     });
@@ -104,24 +115,47 @@ export function PracticeScreen() {
 
   const handleStatus = useCallback(
     (event: { nativeEvent: DuixAvatarStatus }) => {
-      setCoachSpeaking(event.nativeEvent.stage === 'playing');
+      if (event.nativeEvent.stage === 'playing') {
+        setCoachSpeaking(true);
+        setReadyForLearner(false);
+      } else if (event.nativeEvent.stage === 'ready' && coachAudioStarted.current) {
+        coachAudioStarted.current = false;
+        setCoachSpeaking(false);
+        if (practiceWebSocketService.send({ event: 'coach_audio_finished' })) {
+          setReadyForLearner(true);
+          setStatus('ready');
+        } else {
+          setReadyForLearner(false);
+          setError('Realtime connection closed. Start a new session.');
+        }
+      }
       if (event.nativeEvent.stage === 'error') setError(event.nativeEvent.message);
     },
-    [setError],
+    [setError, setStatus],
   );
 
   const handleMicrophonePress = async () => {
+    if (
+      !audioCapture.isRecording &&
+      (!isReadyForLearner || practiceWebSocketService.getState() !== 'open')
+    ) {
+      return;
+    }
+
     try {
       if (audioCapture.isRecording) {
         const recording = await audioCapture.stop();
         markRecordingSaved(recording.uri);
         if (!practiceWebSocketService.send({ event: 'audio_end' })) {
+          setReadyForLearner(false);
           setError('Realtime connection closed. Start a new session.');
           return;
         }
-        setStatus('ready');
+        setReadyForLearner(false);
+        setStatus('connecting');
       } else {
         await audioCapture.start();
+        setReadyForLearner(false);
         setStatus('recording');
       }
     } catch (error) {
@@ -140,12 +174,18 @@ export function PracticeScreen() {
       <View style={styles.controls}>
         <Pressable
           accessibilityLabel="Record voice"
-          disabled={!session || practiceWebSocketService.getState() !== 'open' || isCoachSpeaking}
+          disabled={
+            !session ||
+            practiceWebSocketService.getState() !== 'open' ||
+            (!isReadyForLearner && !audioCapture.isRecording)
+          }
           onPress={() => void handleMicrophonePress()}
           style={[
             styles.control,
             audioCapture.isRecording && styles.controlActive,
-            (!session || practiceWebSocketService.getState() !== 'open' || isCoachSpeaking) &&
+            (!session ||
+              practiceWebSocketService.getState() !== 'open' ||
+              (!isReadyForLearner && !audioCapture.isRecording)) &&
               styles.controlDisabled,
           ]}
         >

@@ -55,6 +55,7 @@ Useful checks:
 - PracticeScreen now connects to `/realtime/ws/{session_id}` and consumes typed text events.
 - The Expo recorder streams 16-bit mono PCM chunks to the realtime WebSocket and saves a local recording copy for the session.
 - Binary 16 kHz PCM WAV frames from the backend are cached and played through DUIX; coach subtitles are released when the corresponding audio arrives.
+- The microphone is disabled until DUIX reports coach playback complete; the client then sends `coach_audio_finished` before the backend accepts the next learner turn.
 - The former bundled test-audio control has been removed; coach audio now comes from the realtime backend.
 - Environment example points at backend port 9001 and includes a development learner email.
 - History UI is not in scope for the first integration; history must be persisted in the backend.
