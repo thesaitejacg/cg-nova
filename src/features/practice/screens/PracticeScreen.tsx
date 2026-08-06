@@ -14,11 +14,6 @@ import type { DuixAvatarStatus } from '../../../../modules/duix-avatar';
 import { usePracticeSession } from '../hooks/usePracticeSession';
 
 export function PracticeScreen() {
-  const audioCapture = useExpoAudioCapture((pcm) => {
-    if (practiceWebSocketService.getState() === 'open') {
-      practiceWebSocketService.sendAudio(pcm);
-    }
-  });
   const hasStartedSession = useRef(false);
   const errorMessage = useSessionStore((state) => state.errorMessage);
   const markRecordingSaved = useSessionStore((state) => state.markRecordingSaved);
@@ -27,6 +22,13 @@ export function PracticeScreen() {
   const { startSession } = usePracticeSession();
   const session = useSessionStore((state) => state.session);
   const setSubtitle = useSessionStore((state) => state.setSubtitle);
+  const audioCapture = useExpoAudioCapture((pcm) => {
+    if (practiceWebSocketService.getState() === 'open') {
+      if (!practiceWebSocketService.sendAudio(pcm)) {
+        setError('Audio was captured, but the realtime connection is closed.');
+      }
+    }
+  });
 
   const playCoachAudio = useCallback(
     async (audio: ArrayBuffer) => {
@@ -64,6 +66,8 @@ export function PracticeScreen() {
         setError(payload?.message ?? 'Realtime session failed.');
       } else if (message.event === 'connection_closed') {
         setError(payload?.message ?? 'Realtime connection closed. Start a new session.');
+      } else if (message.event === 'connection_error') {
+        setError(payload?.message ?? 'Realtime connection failed. Check the backend URL.');
       }
     });
     return unsubscribe;

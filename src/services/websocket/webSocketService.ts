@@ -56,15 +56,24 @@ export class NativeWebSocketService implements WebSocketService {
       };
       socket.onerror = () => {
         this.state = 'closed';
+        this.listeners.forEach((listener) =>
+          listener({
+            event: 'connection_error',
+            payload: { message: 'Realtime connection failed.' },
+          }),
+        );
         reject(new Error('The WebSocket connection failed.'));
       };
-      socket.onclose = () => {
+      socket.onclose = (event) => {
         this.state = 'closed';
         this.socket = null;
         this.listeners.forEach((listener) =>
           listener({
             event: 'connection_closed',
-            payload: { message: 'Realtime connection closed.' },
+            payload: {
+              code: event.code,
+              message: event.reason || `Realtime connection closed (code ${event.code}).`,
+            },
           }),
         );
       };
