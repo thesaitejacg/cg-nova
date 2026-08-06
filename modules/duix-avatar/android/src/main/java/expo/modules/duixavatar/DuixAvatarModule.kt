@@ -25,15 +25,6 @@ class DuixAvatarModule : Module() {
       DuixAvatarView.requestInitialize(promise)
     }
 
-    AsyncFunction("playBundledTestAudioAsync") { promise: Promise ->
-      val view = DuixAvatarView.activeView
-      if (view == null) {
-        promise.reject("ERR_DUIX_VIEW", "The DUIX avatar view is not mounted.", null)
-      } else {
-        view.playBundledTestAudio(promise)
-      }
-    }
-
     AsyncFunction("playAudioFileAsync") { uri: String, promise: Promise ->
       val view = DuixAvatarView.activeView
       if (view == null) {

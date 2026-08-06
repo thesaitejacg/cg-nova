@@ -17,7 +17,6 @@ import expo.modules.kotlin.Promise
 import expo.modules.kotlin.views.ExpoView
 import expo.modules.kotlin.viewevent.EventDispatcher
 import java.io.File
-import java.io.FileOutputStream
 
 internal const val BASE_CONFIG_URL = "https://github.com/duixcom/Duix-Mobile/releases/download/v1.0.0/gj_dh_res.zip"
 internal const val LEO_MODEL_URL = "https://github.com/duixcom/Duix-Mobile/releases/download/v2.0.1/Leo.zip"
@@ -82,28 +81,6 @@ class DuixAvatarView(context: Context, appContext: AppContext) : ExpoView(contex
     isInitializing = true
     initializePromise = promise
     prepareBaseConfig()
-  }
-
-  fun playBundledTestAudio(promise: Promise) {
-    if (!isReady || duix == null) {
-      promise.reject("ERR_DUIX_NOT_READY", "Wait for the DUIX avatar to finish initializing.", null)
-      return
-    }
-
-    Thread {
-      try {
-        val audioFile = File(context.cacheDir, "duix-test-audio.wav")
-        if (!audioFile.exists()) {
-          context.assets.open("test-audio.wav").use { input ->
-            FileOutputStream(audioFile).use { output -> input.copyTo(output) }
-          }
-        }
-        duix?.playAudio(audioFile.absolutePath)
-        promise.resolve(null)
-      } catch (error: Exception) {
-        promise.reject("ERR_DUIX_AUDIO", error.message ?: "Unable to play the test audio.", error)
-      }
-    }.start()
   }
 
   fun playAudioFile(uri: String, promise: Promise) {

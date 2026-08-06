@@ -6,10 +6,10 @@ It vendors DUIX SDK source at upstream commit `6886299ec4e0829972952810fe95853e7
 
 ## JavaScript contract
 
-The module exposes `getAvailability`, `initializeAsync`, `playBundledTestAudioAsync`, `stopAudioAsync`, and `disposeAsync`. `DuixAvatarView` renders the native avatar and reports status events.
+The module exposes `getAvailability`, `initializeAsync`, `playAudioFileAsync`, `stopAudioAsync`, and `disposeAsync`. `DuixAvatarView` renders the native avatar and reports status events.
 
 Keep the application feature layer dependent on `AvatarService` in `src/services/avatar/avatarService.ts`; the future concrete adapter should call this module rather than importing DUIX directly from screen code.
 
-The included `test-audio.wav` fixture is PCM WAV at 16 kHz, 16-bit, mono—the format expected by DUIX. This is test-only; microphone streaming requires format conversion before it can drive DUIX.
+Coach audio is received from the realtime backend as 16 kHz PCM WAV and passed to DUIX through `playAudioFileAsync`.
 
 See `DUIX-COMMUNITY-LICENSE` and `NOTICE`. DUIX requires visible "Powered by Duix.com" attribution and a commercial license above 1,000 MAU.

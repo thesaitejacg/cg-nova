@@ -1,4 +1,4 @@
-import { FlaskConical, Mic } from 'lucide-react-native';
+import { Mic } from 'lucide-react-native';
 import { File, Paths } from 'expo-file-system';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
@@ -27,6 +27,7 @@ export function PracticeScreen() {
   const setSubtitle = useSessionStore((state) => state.setSubtitle);
   const subtitle = useSessionStore((state) => state.subtitle);
   const [isCoachSpeaking, setCoachSpeaking] = useState(false);
+  const pendingCoachText = useRef<string | null>(null);
   const audioCapture = useExpoAudioCapture((pcm) => {
     if (practiceWebSocketService.getState() === 'open') {
       if (!practiceWebSocketService.sendAudio(pcm)) {
@@ -53,6 +54,10 @@ export function PracticeScreen() {
   useEffect(() => {
     const unsubscribe = practiceWebSocketService.subscribe((message) => {
       if (message.event === 'audio' && message.binary) {
+        if (pendingCoachText.current) {
+          setSubtitle({ speaker: 'Nova', text: pendingCoachText.current });
+          pendingCoachText.current = null;
+        }
         setCoachSpeaking(true);
         void playCoachAudio(message.binary);
         return;
@@ -60,13 +65,13 @@ export function PracticeScreen() {
       const payload = message.payload as
         { coach_text?: string; message?: string; text?: string } | undefined;
       if (message.event === 'session_started' && payload?.coach_text) {
-        setSubtitle({ speaker: 'Nova', text: payload.coach_text });
+        pendingCoachText.current = payload.coach_text;
         setStatus('ready');
       } else if (message.event === 'partial_transcript' || message.event === 'final_transcript') {
         if (payload?.text) setSubtitle({ speaker: 'You', text: payload.text });
       } else if (message.event === 'turn_result' && payload?.coach_text) {
-        setSubtitle({ speaker: 'Nova', text: payload.coach_text });
-        setStatus('ready');
+        pendingCoachText.current = payload.coach_text;
+        setStatus('connecting');
       } else if (message.event === 'processing') {
         setStatus('connecting');
       } else if (message.event === 'error') {
@@ -124,14 +129,6 @@ export function PracticeScreen() {
     }
   };
 
-  const playTestAudio = async () => {
-    try {
-      await avatarService.playBundledTestAudio();
-    } catch (error) {
-      setError(error instanceof Error ? error.message : 'Leo is not ready yet.');
-    }
-  };
-
   return (
     <View style={styles.screen}>
       <DuixAvatarView onLayout={startAvatar} onStatusChange={handleStatus} style={styles.avatar} />
@@ -153,13 +150,6 @@ export function PracticeScreen() {
           ]}
         >
           <Mic color={colors.textInverse} size={32} />
-        </Pressable>
-        <Pressable
-          accessibilityLabel="Play test audio"
-          onPress={() => void playTestAudio()}
-          style={styles.control}
-        >
-          <FlaskConical color={colors.textInverse} size={32} />
         </Pressable>
       </View>
       <Text style={styles.attribution}>Powered by Duix.com</Text>

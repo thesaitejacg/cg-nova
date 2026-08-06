@@ -16,10 +16,6 @@ class DuixAvatarModule extends NativeModule<Record<string, never>> {
     return unavailable();
   }
 
-  public async playBundledTestAudioAsync(): Promise<void> {
-    throw new Error(unavailable().reason ?? 'DUIX is unavailable.');
-  }
-
   public async playAudioFileAsync(): Promise<void> {
     throw new Error(unavailable().reason ?? 'DUIX is unavailable.');
   }

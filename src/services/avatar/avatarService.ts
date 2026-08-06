@@ -5,7 +5,6 @@ export interface AvatarService {
   dispose(): Promise<void>;
   isModelDownloaded(): boolean;
   initialize(): Promise<void>;
-  playBundledTestAudio(): Promise<void>;
   playAudioFile(uri: string): Promise<void>;
   startSession(session: PracticeSession): Promise<void>;
   stopSession(): Promise<void>;
@@ -20,8 +19,6 @@ export class MockAvatarService implements AvatarService {
   }
 
   public async initialize(): Promise<void> {}
-
-  public async playBundledTestAudio(): Promise<void> {}
 
   public async playAudioFile(): Promise<void> {}
 
@@ -47,10 +44,6 @@ export class DuixAvatarService implements AvatarService {
       throw new Error(availability.reason ?? 'DUIX is unavailable.');
     }
     await DuixAvatarModule.initializeAsync();
-  }
-
-  public async playBundledTestAudio(): Promise<void> {
-    await DuixAvatarModule.playBundledTestAudioAsync();
   }
 
   public async playAudioFile(uri: string): Promise<void> {

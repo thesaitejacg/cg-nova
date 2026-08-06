@@ -25,10 +25,9 @@ The app is Expo SDK 57 and uses Expo Router. Direct app-level React Navigation i
 
 - Routes are under src/app; root layout owns the Stack and providers.
 - Home has the Nova landing screen and DUIX model-download modal.
-- Practice renders a full-screen native DUIX view plus Mic and FlaskConical controls.
+- Practice renders a full-screen native DUIX view plus the realtime microphone control.
 - lucide-react-native and react-native-svg are installed.
 - DUIX Android SDK is vendored under modules/duix-avatar/android/duix-sdk.
-- Test WAV: modules/duix-avatar/android/src/main/assets/test-audio.wav.
 - Base model: https://github.com/duixcom/Duix-Mobile/releases/download/v1.0.0/gj_dh_res.zip
 - Leo model: https://github.com/duixcom/Duix-Mobile/releases/download/v2.0.1/Leo.zip
 
@@ -54,9 +53,9 @@ Useful checks:
 - practiceSessionApi.ts now identifies the learner, creates a backend learning session, and uses the `/api` REST paths.
 - No email-identification screen or persistent profile store exists.
 - PracticeScreen now connects to `/realtime/ws/{session_id}` and consumes typed text events.
-- The current Expo recorder still produces a compressed file rather than streaming PCM; this is the remaining Stage 4 audio-capture task.
-- The WebSocket client can send raw PCM ArrayBuffers and receives binary WAV frames, but WAV playback through DUIX is still pending.
-- Flask still plays the bundled local WAV and is a developer test control.
+- The Expo recorder streams 16-bit mono PCM chunks to the realtime WebSocket and saves a local recording copy for the session.
+- Binary 16 kHz PCM WAV frames from the backend are cached and played through DUIX; coach subtitles are released when the corresponding audio arrives.
+- The former bundled test-audio control has been removed; coach audio now comes from the realtime backend.
 - Environment example points at backend port 9001 and includes a development learner email.
 - History UI is not in scope for the first integration; history must be persisted in the backend.
 - The vendored DUIX commit includes generated nested Gradle cache files; clean those deliberately before release, without deleting SDK source or required binaries.
