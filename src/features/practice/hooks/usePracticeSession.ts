@@ -2,6 +2,7 @@ import { useMutation } from '@tanstack/react-query';
 import { useCallback } from 'react';
 
 import type { PracticeSession } from '@/features/practice/types';
+import { getEnvironment } from '@/config/env';
 import { avatarService } from '@/services/avatar/avatarService';
 import { practiceSessionApi } from '@/services/api/practiceSessionApi';
 import { practiceWebSocketService } from '@/services/websocket/webSocketService';
@@ -18,10 +19,12 @@ export function usePracticeSession() {
 
   const { isPending, mutateAsync } = useMutation({
     mutationFn: async (): Promise<PracticeSession> => {
-      const session = await practiceSessionApi.createSession({ locale: 'en-US' });
+      const { learnerEmail } = getEnvironment();
+      const user = await practiceSessionApi.identifyUser(learnerEmail);
+      const session = await practiceSessionApi.createSession({ userId: user.id });
       await avatarService.initialize();
       await avatarService.startSession(session);
-      await practiceWebSocketService.connect();
+      await practiceWebSocketService.connect(session.id);
       return session;
     },
     onError: (error) => setError(getErrorMessage(error)),

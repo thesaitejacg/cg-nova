@@ -4,10 +4,11 @@ import type { DuixAvailability } from './DuixAvatar.types';
 
 declare class DuixAvatarModule extends NativeModule<Record<string, never>> {
   getAvailability(): DuixAvailability;
+  isModelDownloaded(): boolean;
   initializeAsync(): Promise<DuixAvailability>;
-  setSubtitleAsync(text: string): Promise<DuixAvailability>;
-  startSessionAsync(sessionId: string): Promise<DuixAvailability>;
-  stopSessionAsync(): Promise<DuixAvailability>;
+  playAudioFileAsync(uri: string): Promise<void>;
+  stopAudioAsync(): Promise<void>;
+  disposeAsync(): Promise<void>;
 }
 
 export default requireNativeModule<DuixAvatarModule>('DuixAvatar');

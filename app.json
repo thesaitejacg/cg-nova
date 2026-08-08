@@ -4,6 +4,9 @@
     "slug": "cg-nova",
     "version": "1.0.0",
     "scheme": "nova",
+    "experiments": {
+      "typedRoutes": true
+    },
     "autolinking": {
       "nativeModulesDir": "./modules"
     },
@@ -35,13 +38,16 @@
       "favicon": "./assets/favicon.png"
     },
     "plugins": [
+      "expo-router",
+      "./plugins/withDuixAvatar",
       [
         "expo-audio",
         {
           "recordAudioAndroid": true,
           "microphonePermission": "Allow Nova to access your microphone for speaking practice."
         }
-      ]
+      ],
+      "expo-asset"
     ]
   }
 }

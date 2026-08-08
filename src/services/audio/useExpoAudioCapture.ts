@@ -1,15 +1,11 @@
-import {
-  AudioModule,
-  RecordingPresets,
-  setAudioModeAsync,
-  useAudioRecorder,
-  useAudioRecorderState,
-} from 'expo-audio';
+import { AudioModule, useAudioStream, type AudioStreamBuffer, setAudioModeAsync } from 'expo-audio';
 import { useCallback } from 'react';
 
 export type AudioRecording = {
   uri: string | null;
 };
+
+export type PcmChunkHandler = (chunk: ArrayBuffer) => void;
 
 export type AudioCapture = {
   isRecording: boolean;
@@ -25,9 +21,13 @@ export class AudioCaptureError extends Error {
   }
 }
 
-export function useExpoAudioCapture(): AudioCapture {
-  const recorder = useAudioRecorder(RecordingPresets.HIGH_QUALITY);
-  const recorderState = useAudioRecorderState(recorder);
+export function useExpoAudioCapture(onPcmChunk?: PcmChunkHandler): AudioCapture {
+  const stream = useAudioStream({
+    channels: 1,
+    encoding: 'int16',
+    onBuffer: (buffer) => onPcmChunk?.(toBackendPcm(buffer)),
+    sampleRate: 16000,
+  });
 
   const requestPermission = useCallback(async () => {
     const permission = await AudioModule.requestRecordingPermissionsAsync();
@@ -46,22 +46,44 @@ export function useExpoAudioCapture(): AudioCapture {
       await requestPermission();
     }
 
-    await recorder.prepareToRecordAsync();
-    recorder.record();
-  }, [recorder, requestPermission]);
+    await stream.stream.start();
+  }, [requestPermission, stream.stream]);
 
   const stop = useCallback(async (): Promise<AudioRecording> => {
-    if (recorder.isRecording) {
-      await recorder.stop();
+    if (stream.isStreaming) {
+      stream.stream.stop();
     }
 
-    return { uri: recorder.uri };
-  }, [recorder]);
+    return { uri: null };
+  }, [stream.isStreaming, stream.stream]);
 
   return {
-    isRecording: recorderState.isRecording,
+    isRecording: stream.isStreaming,
     requestPermission,
     start,
     stop,
   };
+}
+
+function toBackendPcm(buffer: AudioStreamBuffer): ArrayBuffer {
+  if (buffer.sampleRate === 16000 && buffer.channels === 1) return buffer.data;
+
+  const source = new Int16Array(buffer.data);
+  const sourceFrames = Math.floor(source.length / buffer.channels);
+  const targetFrames = Math.max(1, Math.floor((sourceFrames * 16000) / buffer.sampleRate));
+  const output = new Int16Array(targetFrames);
+
+  for (let targetIndex = 0; targetIndex < targetFrames; targetIndex += 1) {
+    const sourceIndex = Math.min(
+      sourceFrames - 1,
+      Math.floor((targetIndex * buffer.sampleRate) / 16000),
+    );
+    let mixed = 0;
+    for (let channel = 0; channel < buffer.channels; channel += 1) {
+      mixed += source[sourceIndex * buffer.channels + channel] ?? 0;
+    }
+    output[targetIndex] = Math.round(mixed / buffer.channels);
+  }
+
+  return output.buffer;
 }

@@ -8,21 +8,21 @@ class DuixAvatarModule extends NativeModule<Record<string, never>> {
     return unavailable();
   }
 
+  public isModelDownloaded(): boolean {
+    return false;
+  }
+
   public async initializeAsync(): Promise<DuixAvailability> {
     return unavailable();
   }
 
-  public async setSubtitleAsync(): Promise<DuixAvailability> {
-    return unavailable();
+  public async playAudioFileAsync(): Promise<void> {
+    throw new Error(unavailable().reason ?? 'DUIX is unavailable.');
   }
 
-  public async startSessionAsync(): Promise<DuixAvailability> {
-    return unavailable();
-  }
+  public async stopAudioAsync(): Promise<void> {}
 
-  public async stopSessionAsync(): Promise<DuixAvailability> {
-    return unavailable();
-  }
+  public async disposeAsync(): Promise<void> {}
 }
 
 function unavailable(): DuixAvailability {

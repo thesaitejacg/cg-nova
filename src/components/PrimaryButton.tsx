@@ -1,24 +1,36 @@
-import type { ComponentProps } from 'react';
 import { Pressable, StyleSheet, Text } from 'react-native';
 
 import { colors } from '@/theme/colors';
 
-type PrimaryButtonProps = Pick<
-  ComponentProps<typeof Pressable>,
-  'accessibilityLabel' | 'onPress'
-> & {
+type PrimaryButtonProps = {
+  accessibilityLabel?: string;
+  compact?: boolean;
+  disabled?: boolean;
   label: string;
+  onPress?: () => void;
 };
 
-export function PrimaryButton({ accessibilityLabel, label, onPress }: PrimaryButtonProps) {
+export function PrimaryButton({
+  accessibilityLabel,
+  compact = false,
+  disabled,
+  label,
+  onPress,
+}: PrimaryButtonProps) {
   return (
     <Pressable
       accessibilityLabel={accessibilityLabel ?? label}
       accessibilityRole="button"
+      disabled={disabled}
       onPress={onPress}
-      style={({ pressed }) => [styles.button, pressed && styles.buttonPressed]}
+      style={({ pressed }) => [
+        styles.button,
+        compact && styles.buttonCompact,
+        disabled && styles.buttonDisabled,
+        pressed && styles.buttonPressed,
+      ]}
     >
-      <Text style={styles.label}>{label}</Text>
+      <Text style={[styles.label, compact && styles.labelCompact]}>{label}</Text>
     </Pressable>
   );
 }
@@ -36,9 +48,14 @@ const styles = StyleSheet.create({
   buttonPressed: {
     backgroundColor: colors.brandDark,
   },
+  buttonCompact: { minHeight: 44, paddingHorizontal: 16 },
+  buttonDisabled: {
+    opacity: 0.5,
+  },
   label: {
     color: colors.textInverse,
     fontSize: 16,
     fontWeight: '700',
   },
+  labelCompact: { fontSize: 14 },
 });

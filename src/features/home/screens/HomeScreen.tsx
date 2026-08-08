@@ -1,143 +1,146 @@
-import { useNavigation } from '@react-navigation/native';
-import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useRouter } from 'expo-router';
+import { Modal, StyleSheet, Text, View } from 'react-native';
+import { useCallback, useRef, useState } from 'react';
 
 import { PrimaryButton } from '@/components/PrimaryButton';
-import type { RootStackParamList } from '@/navigation/types';
+import { avatarService } from '@/services/avatar/avatarService';
 import { colors } from '@/theme/colors';
+import { DuixAvatarView } from '../../../../modules/duix-avatar';
+import type { DuixAvatarStatus } from '../../../../modules/duix-avatar';
 
 export function HomeScreen() {
-  const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList, 'Home'>>();
+  const router = useRouter();
+  const [downloadStarted, setDownloadStarted] = useState(false);
+  const [isModalVisible, setModalVisible] = useState(false);
+  const [status, setStatus] = useState<DuixAvatarStatus>({
+    message: 'Ready to download Leo',
+    progress: null,
+    stage: 'initializing',
+  });
+  const hasInitialized = useRef(false);
+  const hasNavigated = useRef(false);
 
-  return (
-    <ScrollView contentContainerStyle={styles.content} contentInsetAdjustmentBehavior="automatic">
-      <View style={styles.hero}>
-        <View style={styles.heroBadge}>
-          <Text style={styles.heroBadgeText}>N</Text>
-        </View>
-        <Text selectable style={styles.eyebrow}>
-          SPEAK WITH CONFIDENCE
-        </Text>
-        <Text selectable style={styles.title}>
-          Practice English{`\n`}one conversation at a time.
-        </Text>
-        <Text selectable style={styles.subtitle}>
-          Nova gives you a calm space to build fluency through short, focused speaking sessions.
-        </Text>
-      </View>
+  const startPractice = async () => {
+    if (avatarService.isModelDownloaded()) {
+      router.push('/practice');
+      return;
+    }
+    hasInitialized.current = false;
+    hasNavigated.current = false;
+    setDownloadStarted(false);
+    setStatus({ message: 'Ready to download Leo', progress: null, stage: 'initializing' });
+    setModalVisible(true);
+  };
 
-      <View style={styles.benefits}>
-        <Benefit description="Speak naturally with an on-screen coach." title="Guided practice" />
-        <Benefit description="Follow every exchange with clear subtitles." title="Stay on track" />
-        <Benefit
-          description="Build a consistent speaking habit, your way."
-          title="Practice daily"
-        />
-      </View>
+  const initializeAvatar = useCallback(() => {
+    if (!hasInitialized.current) {
+      hasInitialized.current = true;
+      void avatarService.initialize();
+    }
+  }, []);
 
-      <PrimaryButton label="Start Practice" onPress={() => navigation.navigate('Practice')} />
-    </ScrollView>
+  const handleStatus = useCallback(
+    (event: { nativeEvent: DuixAvatarStatus }) => {
+      const nextStatus = { ...event.nativeEvent, progress: event.nativeEvent.progress ?? null };
+      setStatus(nextStatus);
+      if (nextStatus.stage === 'ready' && !hasNavigated.current) {
+        hasNavigated.current = true;
+        setModalVisible(false);
+        router.push('/practice');
+      }
+    },
+    [router],
   );
-}
 
-type BenefitProps = {
-  description: string;
-  title: string;
-};
-
-function Benefit({ description, title }: BenefitProps) {
   return (
-    <View style={styles.benefit}>
-      <View style={styles.benefitMarker} />
-      <View style={styles.benefitCopy}>
-        <Text selectable style={styles.benefitTitle}>
-          {title}
-        </Text>
-        <Text selectable style={styles.benefitDescription}>
-          {description}
-        </Text>
-      </View>
+    <View style={styles.container}>
+      <Text selectable style={styles.brand}>
+        Nova
+      </Text>
+      <Text selectable style={styles.title}>
+        Practice English{`\n`}one conversation at a time.
+      </Text>
+      <PrimaryButton label="Start Practice" onPress={() => void startPractice()} />
+
+      <Modal animationType="fade" transparent visible={isModalVisible}>
+        <View style={styles.backdrop}>
+          <View style={styles.modal}>
+            <Text style={styles.modalTitle}>Download Leo</Text>
+            <Text style={styles.modalCopy}>
+              Leo needs to be downloaded once before your first practice session.
+            </Text>
+            {downloadStarted ? (
+              <>
+                <Text style={styles.status}>{status.message}</Text>
+                <Text style={styles.status}>
+                  {typeof status.progress === 'number' ? `${status.progress}%` : ''}
+                </Text>
+                <View style={styles.progressTrack}>
+                  <View style={[styles.progressFill, { width: `${status.progress ?? 0}%` }]} />
+                </View>
+                <DuixAvatarView
+                  onLayout={initializeAvatar}
+                  onStatusChange={handleStatus}
+                  style={styles.hiddenAvatar}
+                />
+              </>
+            ) : (
+              <PrimaryButton
+                compact
+                label="Download Leo"
+                onPress={() => setDownloadStarted(true)}
+              />
+            )}
+          </View>
+        </View>
+      </Modal>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  benefit: {
-    alignItems: 'flex-start',
-    backgroundColor: colors.card,
-    borderColor: colors.border,
-    borderCurve: 'continuous',
-    borderRadius: 18,
-    borderWidth: 1,
-    flexDirection: 'row',
-    gap: 12,
-    padding: 16,
-  },
-  benefitCopy: {
+  backdrop: {
+    alignItems: 'center',
+    backgroundColor: 'rgba(15, 23, 42, 0.45)',
     flex: 1,
-    gap: 4,
+    justifyContent: 'center',
+    padding: 24,
   },
-  benefitDescription: {
-    color: colors.textSubtle,
-    fontSize: 14,
-    lineHeight: 20,
-  },
-  benefitMarker: {
-    backgroundColor: colors.brandSoft,
-    borderCurve: 'continuous',
-    borderRadius: 99,
-    height: 10,
-    marginTop: 5,
-    width: 10,
-  },
-  benefitTitle: {
-    color: colors.text,
-    fontSize: 16,
-    fontWeight: '700',
-  },
-  benefits: {
-    gap: 12,
-  },
-  content: {
+  brand: { color: colors.text, fontSize: 26, fontWeight: '800' },
+  container: {
+    backgroundColor: colors.background,
     flex: 1,
+    justifyContent: 'space-between',
     padding: 24,
     paddingBottom: 32,
-    gap: 28,
+    paddingTop: 56,
   },
-  eyebrow: {
-    color: colors.brand,
-    fontSize: 12,
-    fontWeight: '800',
-    letterSpacing: 1.2,
-  },
-  hero: {
-    gap: 16,
-    paddingTop: 24,
-  },
-  heroBadge: {
-    alignItems: 'center',
-    backgroundColor: colors.brand,
-    borderCurve: 'continuous',
+  hiddenAvatar: { height: 1, opacity: 0, width: 1 },
+  modal: {
+    backgroundColor: colors.card,
+    borderColor: colors.border,
     borderRadius: 24,
-    height: 64,
-    justifyContent: 'center',
-    width: 64,
+    borderWidth: 1,
+    gap: 8,
+    padding: 14,
+    width: '100%',
   },
-  heroBadgeText: {
-    color: colors.textInverse,
-    fontSize: 30,
-    fontWeight: '800',
+  modalCopy: { color: colors.textSubtle, fontSize: 14, lineHeight: 20 },
+  modalTitle: { color: colors.text, fontSize: 22, fontWeight: '800' },
+  progressFill: { backgroundColor: colors.brand, borderRadius: 99, height: '100%' },
+  progressTrack: {
+    backgroundColor: colors.brandSoft,
+    borderRadius: 99,
+    height: 8,
+    overflow: 'hidden',
   },
+  status: { color: colors.textSubtle, fontSize: 14 },
   title: {
     color: colors.text,
-    fontSize: 34,
+    fontSize: 40,
     fontWeight: '800',
-    letterSpacing: -0.8,
-    lineHeight: 40,
-  },
-  subtitle: {
-    color: colors.textSubtle,
-    fontSize: 16,
-    lineHeight: 24,
+    letterSpacing: -1,
+    lineHeight: 48,
+    textAlign: 'center',
   },
 });

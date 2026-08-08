@@ -23,7 +23,7 @@ type SessionState = {
 
 const initialSubtitle: SessionSubtitle = {
   speaker: 'Nova',
-  text: 'Hi! I’m Nova. When you’re ready, tap the microphone and introduce yourself.',
+  text: '',
 };
 
 export const useSessionStore = create<SessionState>((set) => ({

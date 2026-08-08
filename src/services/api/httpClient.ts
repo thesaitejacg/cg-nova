@@ -36,10 +36,27 @@ export function createHttpClient(): HttpClient {
 
       if (!response.ok) {
         const body = await response.json().catch(() => null);
+        const nestedError =
+          body && typeof body === 'object' && 'error' in body && typeof body.error === 'object'
+            ? body.error
+            : null;
         const message =
-          body && typeof body === 'object' && 'message' in body && typeof body.message === 'string'
-            ? body.message
-            : 'The request could not be completed.';
+          nestedError &&
+          nestedError !== null &&
+          'message' in nestedError &&
+          typeof nestedError.message === 'string'
+            ? nestedError.message
+            : body &&
+                typeof body === 'object' &&
+                'message' in body &&
+                typeof body.message === 'string'
+              ? body.message
+              : body &&
+                  typeof body === 'object' &&
+                  'detail' in body &&
+                  typeof body.detail === 'string'
+                ? body.detail
+                : 'The request could not be completed.';
 
         throw new HttpClientError(message, 'HTTP_ERROR', response.status);
       }

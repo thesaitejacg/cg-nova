@@ -1,19 +1,15 @@
 # DUIX avatar bridge
 
-This is an Android-only local Expo Module that reserves the native integration boundary for the DUIX mobile SDK.
+This is an Android-only local Expo Module that integrates the DUIX mobile SDK.
 
-It intentionally does not include or initialize the DUIX SDK. Every method returns an unavailable result until the SDK is provided and its Android lifecycle/rendering requirements are known.
+It vendors DUIX SDK source at upstream commit `6886299ec4e0829972952810fe95853e7295b9f6`. The app downloads the DUIX base resources and Leo avatar model on first launch, then caches them in Android app storage.
 
 ## JavaScript contract
 
-The module exposes `getAvailability`, `initializeAsync`, `startSessionAsync`, `setSubtitleAsync`, and `stopSessionAsync`.
+The module exposes `getAvailability`, `initializeAsync`, `playAudioFileAsync`, `stopAudioAsync`, and `disposeAsync`. `DuixAvatarView` renders the native avatar and reports status events.
 
 Keep the application feature layer dependent on `AvatarService` in `src/services/avatar/avatarService.ts`; the future concrete adapter should call this module rather than importing DUIX directly from screen code.
 
-## Adding the SDK later
+Coach audio is received from the realtime backend as 16 kHz PCM WAV and passed to DUIX through `playAudioFileAsync`.
 
-1. Add the vendor Maven repository and dependency to `android/build.gradle`.
-2. Initialize the SDK in `DuixAvatarModule.kt` using the vendor's application/activity lifecycle requirements.
-3. Replace the unavailable results with native operations and events.
-4. Add a native Expo view only if DUIX requires one for rendering.
-5. Switch `avatarService` from `MockAvatarService` after testing in an Android development build.
+See `DUIX-COMMUNITY-LICENSE` and `NOTICE`. DUIX requires visible "Powered by Duix.com" attribution and a commercial license above 1,000 MAU.
