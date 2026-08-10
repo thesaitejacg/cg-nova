@@ -1,6 +1,7 @@
 type Environment = Readonly<{
   apiBaseUrl: string
   learnerEmail: string
+  voiceTransport: 'legacy' | 'livekit'
   websocketUrl: string
 }>
 
@@ -37,6 +38,7 @@ export function getEnvironment(): Environment {
   return {
     apiBaseUrl: readRequiredUrl('EXPO_PUBLIC_API_BASE_URL', ['http:', 'https:']),
     learnerEmail,
+    voiceTransport: process.env.EXPO_PUBLIC_VOICE_TRANSPORT === 'legacy' ? 'legacy' : 'livekit',
     websocketUrl: readRequiredUrl('EXPO_PUBLIC_WS_URL', ['ws:', 'wss:']),
   }
 }

@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { Modal, StyleSheet, Text, View } from 'react-native'
 
 import { Button } from '@/components/ui/button'
+import { getEnvironment } from '@/config/env'
 import { avatarService } from '@/services/avatar/avatar-service'
 import { colors } from '@/theme/colors'
 
@@ -160,6 +161,11 @@ export function HomeScreen() {
   const [isModalVisible, setIsModalVisible] = useState(false)
 
   const startPractice = async () => {
+    if (getEnvironment().voiceTransport === 'livekit') {
+      router.push('/practice')
+      return
+    }
+
     if (avatarService.isModelDownloaded()) {
       router.push('/practice')
       return

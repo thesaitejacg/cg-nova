@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 
 import { useExpoAudioCapture } from '@/services/audio/use-expo-audio-capture'
+import { liveKitSession } from '@/services/livekit/livekit-session'
 import { practiceWebSocketService } from '@/services/websocket/web-socket-service'
 import { useSessionStore } from '@/stores/session-store'
 
@@ -17,7 +18,12 @@ export function usePracticeScreen() {
   const markRecordingSaved = useSessionStore(state => state.markRecordingSaved)
   const setError = useSessionStore(state => state.setError)
   const setStatus = useSessionStore(state => state.setStatus)
-  const { startSession } = usePracticeSession()
+  const {
+    isMicrophoneEnabled,
+    startSession,
+    toggleMicrophone,
+    voiceTransport,
+  } = usePracticeSession()
   const session = useSessionStore(state => state.session)
   const setSubtitle = useSessionStore(state => state.setSubtitle)
   const subtitle = useSessionStore(state => state.subtitle)
@@ -34,6 +40,18 @@ export function usePracticeScreen() {
     }
   })
 
+  const disconnect = useCallback(() => {
+    if (voiceTransport === 'livekit') {
+      void liveKitSession.disconnect()
+      return
+    }
+
+    if (session && practiceWebSocketService.getState() === 'open') {
+      practiceWebSocketService.send({ event: 'end_session', status: 'abandoned' })
+      practiceWebSocketService.disconnect()
+    }
+  }, [session, voiceTransport])
+
   usePracticeWebSocket({
     pendingCoachTextRef,
     coachAudioStartedRef,
@@ -44,13 +62,8 @@ export function usePracticeScreen() {
   })
 
   useEffect(
-    () => () => {
-      if (session && practiceWebSocketService.getState() === 'open') {
-        practiceWebSocketService.send({ event: 'end_session', status: 'abandoned' })
-        practiceWebSocketService.disconnect()
-      }
-    },
-    [session],
+    () => () => disconnect(),
+    [disconnect],
   )
 
   const startAvatar = useCallback(() => {
@@ -59,6 +72,23 @@ export function usePracticeScreen() {
       void startSession()
     }
   }, [startSession])
+
+  const handleLiveKitMicrophonePress = useCallback(async () => {
+    try {
+      await toggleMicrophone()
+    }
+    catch (err) {
+      setError(err instanceof Error ? err.message : 'Microphone error')
+    }
+  }, [setError, toggleMicrophone])
+
+  useEffect(() => {
+    if (voiceTransport !== 'livekit' || hasStartedSessionRef.current)
+      return
+
+    hasStartedSessionRef.current = true
+    void startSession()
+  }, [startSession, voiceTransport])
 
   const handleStatus = useCallback(
     (event: { nativeEvent: DuixAvatarStatus }) => {
@@ -83,6 +113,11 @@ export function usePracticeScreen() {
   )
 
   const handleMicrophonePress = async () => {
+    if (voiceTransport === 'livekit') {
+      await handleLiveKitMicrophonePress()
+      return
+    }
+
     if (
       !audioCapture.isRecording
       && (!isReadyForLearner || practiceWebSocketService.getState() !== 'open')
@@ -129,5 +164,8 @@ export function usePracticeScreen() {
     startAvatar,
     handleStatus,
     handleMicrophonePress,
+    isLiveKit: voiceTransport === 'livekit',
+    isMicrophoneEnabled,
+    disconnect,
   }
 }

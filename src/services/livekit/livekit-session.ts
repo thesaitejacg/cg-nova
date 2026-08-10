@@ -19,6 +19,7 @@ export interface LiveKitSessionCallbacks {
 
 export class LiveKitSession {
   private room: Room | null = null
+  private microphoneEnabled = false
 
   public async connect(sessionId: string, callbacks: LiveKitSessionCallbacks = {}): Promise<void> {
     if (this.room) {
@@ -47,10 +48,12 @@ export class LiveKitSession {
       await AudioSession.startAudioSession()
       await room.connect(credentials.livekit_url, credentials.token)
       await room.localParticipant.setMicrophoneEnabled(true)
+      this.microphoneEnabled = true
       callbacks.onStateChange?.('connected')
     }
     catch (error) {
       this.room = null
+      this.microphoneEnabled = false
       await AudioSession.stopAudioSession().catch(() => undefined)
       callbacks.onStateChange?.('disconnected')
       const normalizedError = error instanceof Error ? error : new Error('Unable to connect to LiveKit.')
@@ -64,6 +67,11 @@ export class LiveKitSession {
       throw new Error('LiveKit session is not connected.')
     }
     await this.room.localParticipant.setMicrophoneEnabled(enabled)
+    this.microphoneEnabled = enabled
+  }
+
+  public isMicrophoneEnabled(): boolean {
+    return this.microphoneEnabled
   }
 
   public async disconnect(): Promise<void> {
@@ -73,6 +81,7 @@ export class LiveKitSession {
       room.remoteParticipants.forEach(participant => participant.audioTrackPublications.forEach(publication => publication.track?.detach()))
       await room.disconnect()
     }
+    this.microphoneEnabled = false
     await AudioSession.stopAudioSession().catch(() => undefined)
   }
 

@@ -6,6 +6,7 @@ import { colors } from '@/theme/colors'
 
 import { DuixAvatarView } from '../../../../modules/duix-avatar'
 import { AvatarPlaceholder } from '../components/avatar-placeholder'
+import { LiveKitConversationStage } from '../components/livekit-conversation-stage'
 import { MicrophoneButton } from '../components/microphone-button'
 import { SubtitleCard } from '../components/subtitle-card'
 import { usePracticeScreen } from '../hooks/use-practice-screen'
@@ -50,6 +51,8 @@ export function PracticeScreen() {
     startAvatar,
     handleStatus,
     handleMicrophonePress,
+    isLiveKit,
+    isMicrophoneEnabled,
   } = usePracticeScreen()
 
   return (
@@ -57,17 +60,19 @@ export function PracticeScreen() {
       <Stack.Screen options={{ headerShown: false }} />
 
       <View style={styles.avatarContainer}>
-        {session
-          ? (
-              <DuixAvatarView
-                onLayout={startAvatar}
-                onStatusChange={handleStatus}
-                style={styles.avatarView}
-              />
-            )
-          : (
-              <AvatarPlaceholder />
-            )}
+        {isLiveKit
+          ? <LiveKitConversationStage />
+          : session
+            ? (
+                <DuixAvatarView
+                  onLayout={startAvatar}
+                  onStatusChange={handleStatus}
+                  style={styles.avatarView}
+                />
+              )
+            : (
+                <AvatarPlaceholder />
+              )}
 
         {errorMessage && (
           <View style={[styles.errorBanner, { top: insets.top + 16 }]}>
@@ -82,8 +87,8 @@ export function PracticeScreen() {
       <View style={[styles.bottomControls, { paddingBottom: Math.max(insets.bottom, 24) }]}>
         {subtitle && <SubtitleCard subtitle={subtitle} />}
         <MicrophoneButton
-          disabled={!isReadyForLearner && !audioCapture.isRecording}
-          isRecording={audioCapture.isRecording}
+          disabled={isLiveKit ? !session : (!isReadyForLearner && !audioCapture.isRecording)}
+          isRecording={isLiveKit ? isMicrophoneEnabled : audioCapture.isRecording}
           onPress={() => void handleMicrophonePress()}
         />
       </View>

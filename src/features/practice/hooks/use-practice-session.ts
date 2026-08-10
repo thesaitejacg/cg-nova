@@ -1,8 +1,9 @@
 import { useMutation } from '@tanstack/react-query'
-import { useCallback } from 'react'
+import { useCallback, useState } from 'react'
 
 import { getEnvironment } from '@/config/env'
 import { avatarService } from '@/services/avatar/avatar-service'
+import { liveKitSession } from '@/services/livekit/livekit-session'
 import { createSessionRequest, identifyUserRequest } from '@/services/practice-session'
 import { practiceWebSocketService } from '@/services/websocket/web-socket-service'
 import { useSessionStore } from '@/stores/session-store'
@@ -17,12 +18,30 @@ export function usePracticeSession() {
   const setError = useSessionStore(state => state.setError)
   const setSession = useSessionStore(state => state.setSession)
   const setStatus = useSessionStore(state => state.setStatus)
+  const [isMicrophoneEnabled, setIsMicrophoneEnabled] = useState(false)
+  const { voiceTransport } = getEnvironment()
 
   const { isPending, mutateAsync } = useMutation({
     mutationFn: async (): Promise<PracticeSession> => {
       const { learnerEmail } = getEnvironment()
       const user = await identifyUserRequest(learnerEmail)
       const session = await createSessionRequest({ userId: user.id })
+
+      if (voiceTransport === 'livekit') {
+        await liveKitSession.connect(session.id, {
+          onError: error => setError(error.message),
+          onRemoteAudio: () => setStatus('speaking'),
+          onStateChange: (state) => {
+            if (state === 'connecting')
+              setStatus('connecting')
+            else if (state === 'connected')
+              setStatus('ready')
+          },
+        })
+        setIsMicrophoneEnabled(true)
+        return session
+      }
+
       await avatarService.initialize()
       await avatarService.startSession(session)
       await practiceWebSocketService.connect(session.id)
@@ -37,8 +56,21 @@ export function usePracticeSession() {
     await mutateAsync()
   }, [mutateAsync])
 
+  const toggleMicrophone = useCallback(async () => {
+    if (voiceTransport !== 'livekit')
+      return
+
+    const nextValue = !isMicrophoneEnabled
+    await liveKitSession.setMicrophoneEnabled(nextValue)
+    setIsMicrophoneEnabled(nextValue)
+    setStatus(nextValue ? 'ready' : 'idle')
+  }, [isMicrophoneEnabled, setStatus, voiceTransport])
+
   return {
     isStarting: isPending,
+    isMicrophoneEnabled,
     startSession,
+    toggleMicrophone,
+    voiceTransport,
   }
 }
