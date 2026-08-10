@@ -11,9 +11,16 @@ import { createLiveKitTokenRequest } from '@/services/practice-session'
 
 export type LiveKitConnectionState = 'disconnected' | 'connecting' | 'connected' | 'reconnecting'
 
+export interface LiveKitTranscript {
+  speaker: 'Nova' | 'You'
+  text: string
+  timestamp: string
+}
+
 export interface LiveKitSessionCallbacks {
   onStateChange?: (state: LiveKitConnectionState) => void
   onRemoteAudio?: () => void
+  onTranscript?: (transcript: LiveKitTranscript) => void
   onError?: (error: Error) => void
   onUnexpectedDisconnect?: (error: Error) => void
 }
@@ -53,6 +60,21 @@ export class LiveKitSession {
 
     const room = new Room()
     this.room = room
+
+    room.registerTextStreamHandler('lk.transcription', (reader, participant) => {
+      void reader.readAll()
+        .then((text) => {
+          const normalizedText = text.trim()
+          if (!normalizedText)
+            return
+          callbacks.onTranscript?.({
+            speaker: participant.identity.startsWith('nova-user-') ? 'You' : 'Nova',
+            text: normalizedText,
+            timestamp: new Date().toISOString(),
+          })
+        })
+        .catch(() => undefined)
+    })
 
     room.on(RoomEvent.TrackSubscribed, (track) => {
       // React Native does not have a DOM. LiveKit's native WebRTC audio

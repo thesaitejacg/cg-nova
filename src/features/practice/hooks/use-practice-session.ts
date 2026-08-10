@@ -18,6 +18,7 @@ export function usePracticeSession() {
   const setError = useSessionStore(state => state.setError)
   const setSession = useSessionStore(state => state.setSession)
   const setStatus = useSessionStore(state => state.setStatus)
+  const recordTranscript = useSessionStore(state => state.recordTranscript)
   const user = useAuthStore(state => state.user)
   const isOnline = useOnlineStatus()
   const [isMicrophoneEnabled, setIsMicrophoneEnabled] = useState(false)
@@ -35,6 +36,7 @@ export function usePracticeSession() {
       await liveKitSession.connect(session.id, {
         onError: error => setError(error.message),
         onRemoteAudio: () => setStatus('speaking'),
+        onTranscript: recordTranscript,
         onStateChange: (state) => {
           setLiveKitConnectionState(state)
           if (state === 'connecting')

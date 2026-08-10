@@ -12,3 +12,9 @@ export interface SessionSubtitle {
   speaker: string
   text: string
 }
+
+export interface SessionTranscript {
+  speaker: 'Nova' | 'You'
+  text: string
+  timestamp: string
+}
