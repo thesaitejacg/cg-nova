@@ -9,6 +9,14 @@ export interface CreatePracticeSessionInput {
 
 export interface IdentifiedUser { id: string, email: string }
 
+export interface LiveKitSessionToken {
+  token: string
+  room_name: string
+  livekit_url: string
+  agent_name: string
+  expires_in: number
+}
+
 export async function identifyUserRequest(email: string): Promise<IdentifiedUser> {
   return api.post<IdentifiedUser>('/api/users/identify', { email })
 }
@@ -34,4 +42,8 @@ export async function endSessionRequest(sessionId: string, userId: string): Prom
 
 export async function getSessionRequest(sessionId: string): Promise<PracticeSession> {
   return api.get<PracticeSession>(`/api/learning/sessions/${sessionId}`)
+}
+
+export async function createLiveKitTokenRequest(sessionId: string): Promise<LiveKitSessionToken> {
+  return api.post<LiveKitSessionToken>(`/api/realtime/sessions/${sessionId}/token`, {})
 }
