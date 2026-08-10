@@ -1,1 +1,1 @@
-export { PracticeScreen } from './screens/PracticeScreen';
+export { PracticeScreen } from './screens/practice-screen'

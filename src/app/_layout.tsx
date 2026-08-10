@@ -1,28 +1,30 @@
-import { Stack } from 'expo-router';
-import { StatusBar } from 'expo-status-bar';
+import { Stack } from 'expo-router'
+import { StatusBar } from 'expo-status-bar'
+import React, { useEffect } from 'react'
 
-import { ErrorBoundary } from '@/components/ErrorBoundary';
-import { colors } from '@/theme/colors';
-import { AppProviders } from '@/bootstrap/providers';
+import { AppProviders } from '@/bootstrap/providers'
+import { ErrorBoundary } from '@/components/error-boundary'
+import { ToastProvider } from '@/components/ui/toast/toast-provider'
+import { useAuthStore } from '@/stores/auth-store'
 
 export default function RootLayout() {
+  const { isInitialized, initialize } = useAuthStore()
+
+  useEffect(() => {
+    void initialize()
+  }, [initialize])
+
+  if (!isInitialized)
+    return null
+
   return (
     <ErrorBoundary>
       <AppProviders>
-        <StatusBar style="dark" />
-        <Stack
-          screenOptions={{
-            contentStyle: { backgroundColor: colors.background },
-            headerShadowVisible: false,
-            headerStyle: { backgroundColor: colors.background },
-            headerTintColor: colors.text,
-            headerTitleStyle: { fontWeight: '700' },
-          }}
-        >
-          <Stack.Screen name="index" options={{ headerShown: false }} />
-          <Stack.Screen name="practice" options={{ headerShown: false }} />
-        </Stack>
+        <ToastProvider>
+          <Stack screenOptions={{ headerShown: false }} />
+          <StatusBar style="auto" />
+        </ToastProvider>
       </AppProviders>
     </ErrorBoundary>
-  );
+  )
 }

@@ -1,10 +1,10 @@
-import { requireNativeView } from 'expo';
-import type { ViewProps } from 'react-native';
+import { requireNativeView } from 'expo'
 
-import type { DuixAvatarStatus } from './DuixAvatar.types';
+import type { DuixAvatarStatus } from './DuixAvatar.types'
+import type { ViewProps } from 'react-native'
 
 export type DuixAvatarViewProps = ViewProps & {
-  onStatusChange?: (event: { nativeEvent: DuixAvatarStatus }) => void;
-};
+  onStatusChange?: (event: { nativeEvent: DuixAvatarStatus }) => void
+}
 
-export const DuixAvatarView = requireNativeView<DuixAvatarViewProps>('DuixAvatar');
+export const DuixAvatarView = requireNativeView<DuixAvatarViewProps>('DuixAvatar')
