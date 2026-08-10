@@ -1,6 +1,7 @@
 import { useMutation } from '@tanstack/react-query'
 import { useCallback, useState } from 'react'
 
+import { useOnlineStatus } from '@/hooks/use-online-status'
 import { liveKitSession } from '@/services/livekit/livekit-session'
 import { createSessionRequest } from '@/services/practice-session'
 import { useAuthStore } from '@/stores/auth-store'
@@ -18,6 +19,7 @@ export function usePracticeSession() {
   const setSession = useSessionStore(state => state.setSession)
   const setStatus = useSessionStore(state => state.setStatus)
   const user = useAuthStore(state => state.user)
+  const isOnline = useOnlineStatus()
   const [isMicrophoneEnabled, setIsMicrophoneEnabled] = useState(false)
   const [liveKitConnectionState, setLiveKitConnectionState] = useState<LiveKitConnectionState>('disconnected')
 
@@ -25,6 +27,8 @@ export function usePracticeSession() {
     mutationFn: async (): Promise<PracticeSession> => {
       if (!user)
         throw new Error('Please log in before starting a practice session.')
+      if (isOnline === false)
+        throw new Error('You are offline. Reconnect to the internet and try again.')
 
       const session = await createSessionRequest({ userId: user.id })
 
@@ -35,11 +39,14 @@ export function usePracticeSession() {
           setLiveKitConnectionState(state)
           if (state === 'connecting')
             setStatus('connecting')
+          else if (state === 'reconnecting')
+            setStatus('connecting')
           else if (state === 'connected')
             setStatus('ready')
           else
             setIsMicrophoneEnabled(false)
         },
+        onUnexpectedDisconnect: error => setError(error.message),
       })
       setIsMicrophoneEnabled(true)
       return session
