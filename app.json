@@ -7,9 +7,6 @@
     "experiments": {
       "typedRoutes": true
     },
-    "autolinking": {
-      "nativeModulesDir": "./modules"
-    },
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
@@ -39,14 +36,6 @@
     },
     "plugins": [
       "expo-router",
-      "./plugins/withDuixAvatar",
-      [
-        "expo-audio",
-        {
-          "recordAudioAndroid": true,
-          "microphonePermission": "Allow Nova to access your microphone for speaking practice."
-        }
-      ],
       "expo-asset",
       "expo-secure-store",
       "expo-image",

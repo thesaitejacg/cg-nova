@@ -1,11 +1,8 @@
 import { useMutation } from '@tanstack/react-query'
 import { useCallback, useState } from 'react'
 
-import { getEnvironment } from '@/config/env'
-import { avatarService } from '@/services/avatar/avatar-service'
 import { liveKitSession } from '@/services/livekit/livekit-session'
 import { createSessionRequest } from '@/services/practice-session'
-import { practiceWebSocketService } from '@/services/websocket/web-socket-service'
 import { useAuthStore } from '@/stores/auth-store'
 import { useSessionStore } from '@/stores/session-store'
 
@@ -23,7 +20,6 @@ export function usePracticeSession() {
   const user = useAuthStore(state => state.user)
   const [isMicrophoneEnabled, setIsMicrophoneEnabled] = useState(false)
   const [liveKitConnectionState, setLiveKitConnectionState] = useState<LiveKitConnectionState>('disconnected')
-  const { voiceTransport } = getEnvironment()
 
   const { isPending, mutateAsync } = useMutation({
     mutationFn: async (): Promise<PracticeSession> => {
@@ -32,27 +28,20 @@ export function usePracticeSession() {
 
       const session = await createSessionRequest({ userId: user.id })
 
-      if (voiceTransport === 'livekit') {
-        await liveKitSession.connect(session.id, {
-          onError: error => setError(error.message),
-          onRemoteAudio: () => setStatus('speaking'),
-          onStateChange: (state) => {
-            setLiveKitConnectionState(state)
-            if (state === 'connecting')
-              setStatus('connecting')
-            else if (state === 'connected')
-              setStatus('ready')
-            else
-              setIsMicrophoneEnabled(false)
-          },
-        })
-        setIsMicrophoneEnabled(true)
-        return session
-      }
-
-      await avatarService.initialize()
-      await avatarService.startSession(session)
-      await practiceWebSocketService.connect(session.id)
+      await liveKitSession.connect(session.id, {
+        onError: error => setError(error.message),
+        onRemoteAudio: () => setStatus('speaking'),
+        onStateChange: (state) => {
+          setLiveKitConnectionState(state)
+          if (state === 'connecting')
+            setStatus('connecting')
+          else if (state === 'connected')
+            setStatus('ready')
+          else
+            setIsMicrophoneEnabled(false)
+        },
+      })
+      setIsMicrophoneEnabled(true)
       return session
     },
     onError: error => setError(getErrorMessage(error)),
@@ -65,14 +54,11 @@ export function usePracticeSession() {
   }, [mutateAsync])
 
   const toggleMicrophone = useCallback(async () => {
-    if (voiceTransport !== 'livekit')
-      return
-
     const nextValue = !isMicrophoneEnabled
     await liveKitSession.setMicrophoneEnabled(nextValue)
     setIsMicrophoneEnabled(nextValue)
     setStatus(nextValue ? 'ready' : 'idle')
-  }, [isMicrophoneEnabled, setStatus, voiceTransport])
+  }, [isMicrophoneEnabled, setStatus])
 
   return {
     isStarting: isPending,
@@ -80,6 +66,5 @@ export function usePracticeSession() {
     liveKitConnectionState,
     startSession,
     toggleMicrophone,
-    voiceTransport,
   }
 }

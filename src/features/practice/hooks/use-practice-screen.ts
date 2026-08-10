@@ -1,174 +1,79 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef } from 'react'
 
-import { useExpoAudioCapture } from '@/services/audio/use-expo-audio-capture'
 import { liveKitSession } from '@/services/livekit/livekit-session'
-import { practiceWebSocketService } from '@/services/websocket/web-socket-service'
+import { endSessionRequest } from '@/services/practice-session'
+import { useAuthStore } from '@/stores/auth-store'
 import { useSessionStore } from '@/stores/session-store'
 
 import { usePracticeSession } from './use-practice-session'
-import { usePracticeWebSocket } from './use-practice-websocket'
 
-import type { DuixAvatarStatus } from '../../../../modules/duix-avatar'
-
-/* eslint-disable max-lines-per-function */
 export function usePracticeScreen() {
   const hasStartedSessionRef = useRef(false)
+  const hasEndedSessionRef = useRef(false)
   const errorMessage = useSessionStore(state => state.errorMessage)
   const clearError = useSessionStore(state => state.clearError)
-  const markRecordingSaved = useSessionStore(state => state.markRecordingSaved)
+  const resetSession = useSessionStore(state => state.reset)
   const setError = useSessionStore(state => state.setError)
-  const setStatus = useSessionStore(state => state.setStatus)
+  const session = useSessionStore(state => state.session)
+  const user = useAuthStore(state => state.user)
   const {
     isMicrophoneEnabled,
     liveKitConnectionState,
     startSession,
     toggleMicrophone,
-    voiceTransport,
   } = usePracticeSession()
-  const session = useSessionStore(state => state.session)
-  const setSubtitle = useSessionStore(state => state.setSubtitle)
-  const subtitle = useSessionStore(state => state.subtitle)
-  const [isReadyForLearner, setIsReadyForLearner] = useState(false)
-
-  const coachAudioStartedRef = useRef(false)
-  const pendingCoachTextRef = useRef<string | null>(null)
-
-  const audioCapture = useExpoAudioCapture((pcm) => {
-    if (practiceWebSocketService.getState() === 'open') {
-      if (!practiceWebSocketService.sendAudio(pcm)) {
-        setError('Audio was captured, but the realtime connection is closed.')
-      }
-    }
-  })
-
-  const disconnect = useCallback(() => {
-    if (voiceTransport === 'livekit') {
-      void liveKitSession.disconnect()
-      return
-    }
-
-    if (session && practiceWebSocketService.getState() === 'open') {
-      practiceWebSocketService.send({ event: 'end_session', status: 'abandoned' })
-      practiceWebSocketService.disconnect()
-    }
-  }, [session, voiceTransport])
-
-  usePracticeWebSocket({
-    pendingCoachTextRef,
-    coachAudioStartedRef,
-    setIsReadyForLearner,
-    setStatus,
-    setSubtitle,
-    setError,
-  })
-
-  useEffect(
-    () => () => disconnect(),
-    [disconnect],
-  )
-
-  const startAvatar = useCallback(() => {
-    if (!hasStartedSessionRef.current) {
-      hasStartedSessionRef.current = true
-      void startSession()
-    }
-  }, [startSession])
-
-  const handleLiveKitMicrophonePress = useCallback(async () => {
-    try {
-      await toggleMicrophone()
-    }
-    catch (err) {
-      setError(err instanceof Error ? err.message : 'Microphone error')
-    }
-  }, [setError, toggleMicrophone])
 
   useEffect(() => {
-    if (voiceTransport !== 'livekit' || hasStartedSessionRef.current)
+    if (hasStartedSessionRef.current)
       return
 
     hasStartedSessionRef.current = true
     void startSession()
-  }, [startSession, voiceTransport])
+  }, [startSession])
 
-  const handleStatus = useCallback(
-    (event: { nativeEvent: DuixAvatarStatus }) => {
-      if (event.nativeEvent.stage === 'playing') {
-        setIsReadyForLearner(false)
-      }
-      else if (event.nativeEvent.stage === 'ready' && coachAudioStartedRef.current) {
-        coachAudioStartedRef.current = false
-        if (practiceWebSocketService.send({ event: 'coach_audio_finished' })) {
-          setIsReadyForLearner(true)
-          setStatus('ready')
-        }
-        else {
-          setIsReadyForLearner(false)
-          setError('Realtime connection closed. Start a new session.')
-        }
-      }
-      if (event.nativeEvent.stage === 'error')
-        setError(event.nativeEvent.message)
-    },
-    [setError, setStatus],
-  )
+  const disconnect = useCallback(() => {
+    if (!hasEndedSessionRef.current)
+      void liveKitSession.disconnect()
+  }, [])
 
-  const handleMicrophonePress = async () => {
-    if (voiceTransport === 'livekit') {
-      await handleLiveKitMicrophonePress()
+  useEffect(() => () => disconnect(), [disconnect])
+
+  const endSession = useCallback(async () => {
+    if (hasEndedSessionRef.current)
       return
-    }
 
-    if (
-      !audioCapture.isRecording
-      && (!isReadyForLearner || practiceWebSocketService.getState() !== 'open')
-    ) {
-      return
-    }
-
+    hasEndedSessionRef.current = true
     try {
-      if (audioCapture.isRecording) {
-        const recording = await audioCapture.stop()
-        markRecordingSaved(recording.uri)
-        if (!practiceWebSocketService.send({ event: 'audio_end' })) {
-          setIsReadyForLearner(false)
-          setError('Realtime connection closed. Start a new session.')
-        }
-        else {
-          setIsReadyForLearner(false)
-          setStatus('connecting')
-        }
-      }
-      else {
-        setIsReadyForLearner(false)
-        setStatus('recording')
-        await audioCapture.start()
-        if (!practiceWebSocketService.send({ event: 'audio_start' })) {
-          setError('Realtime connection closed. Start a new session.')
-          await audioCapture.stop()
-        }
-      }
+      if (session && user)
+        await endSessionRequest(session.id, user.id)
     }
-    catch (err) {
-      setError(err instanceof Error ? err.message : 'Microphone error')
-      setIsReadyForLearner(false)
+    catch (error) {
+      setError(error instanceof Error ? error.message : 'Unable to end the practice session.')
     }
-  }
+    finally {
+      await liveKitSession.disconnect()
+      resetSession()
+    }
+  }, [resetSession, session, setError, user])
+
+  const handleMicrophonePress = useCallback(async () => {
+    try {
+      await toggleMicrophone()
+    }
+    catch (error) {
+      setError(error instanceof Error ? error.message : 'Microphone error')
+    }
+  }, [setError, toggleMicrophone])
 
   return {
-    errorMessage,
     clearError,
-    session,
-    subtitle,
-    isReadyForLearner,
-    audioCapture,
-    startAvatar,
-    handleStatus,
-    handleMicrophonePress,
-    isLiveKit: voiceTransport === 'livekit',
-    isMicrophoneEnabled,
-    isLiveKitConnected: liveKitConnectionState === 'connected' && liveKitSession.isConnected(),
     disconnect,
+    endSession,
+    errorMessage,
+    handleMicrophonePress,
+    isLiveKitConnected: liveKitConnectionState === 'connected' && liveKitSession.isConnected(),
+    isMicrophoneEnabled,
     room: liveKitSession.getRoom(),
+    session,
   }
 }
