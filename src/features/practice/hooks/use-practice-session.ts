@@ -10,6 +10,7 @@ import { useAuthStore } from '@/stores/auth-store'
 import { useSessionStore } from '@/stores/session-store'
 
 import type { PracticeSession } from '@/features/practice/types'
+import type { LiveKitConnectionState } from '@/services/livekit/livekit-session'
 
 function getErrorMessage(error: unknown): string {
   return error instanceof Error ? error.message : 'Unable to start your practice session.'
@@ -21,6 +22,7 @@ export function usePracticeSession() {
   const setStatus = useSessionStore(state => state.setStatus)
   const user = useAuthStore(state => state.user)
   const [isMicrophoneEnabled, setIsMicrophoneEnabled] = useState(false)
+  const [liveKitConnectionState, setLiveKitConnectionState] = useState<LiveKitConnectionState>('disconnected')
   const { voiceTransport } = getEnvironment()
 
   const { isPending, mutateAsync } = useMutation({
@@ -35,10 +37,13 @@ export function usePracticeSession() {
           onError: error => setError(error.message),
           onRemoteAudio: () => setStatus('speaking'),
           onStateChange: (state) => {
+            setLiveKitConnectionState(state)
             if (state === 'connecting')
               setStatus('connecting')
             else if (state === 'connected')
               setStatus('ready')
+            else
+              setIsMicrophoneEnabled(false)
           },
         })
         setIsMicrophoneEnabled(true)
@@ -72,6 +77,7 @@ export function usePracticeSession() {
   return {
     isStarting: isPending,
     isMicrophoneEnabled,
+    liveKitConnectionState,
     startSession,
     toggleMicrophone,
     voiceTransport,

@@ -20,6 +20,7 @@ export function usePracticeScreen() {
   const setStatus = useSessionStore(state => state.setStatus)
   const {
     isMicrophoneEnabled,
+    liveKitConnectionState,
     startSession,
     toggleMicrophone,
     voiceTransport,
@@ -166,6 +167,7 @@ export function usePracticeScreen() {
     handleMicrophonePress,
     isLiveKit: voiceTransport === 'livekit',
     isMicrophoneEnabled,
+    isLiveKitConnected: liveKitConnectionState === 'connected' && liveKitSession.isConnected(),
     disconnect,
     room: liveKitSession.getRoom(),
   }

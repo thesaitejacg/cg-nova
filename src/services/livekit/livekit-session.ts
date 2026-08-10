@@ -2,6 +2,7 @@ import {
   AudioSession,
 } from '@livekit/react-native'
 import {
+  ConnectionState,
   Room,
   RoomEvent,
   Track,
@@ -63,8 +64,8 @@ export class LiveKitSession {
   }
 
   public async setMicrophoneEnabled(enabled: boolean): Promise<void> {
-    if (!this.room) {
-      throw new Error('LiveKit session is not connected.')
+    if (!this.room || this.room.state !== ConnectionState.Connected) {
+      throw new Error('LiveKit session is not connected. Please start a new practice session.')
     }
     await this.room.localParticipant.setMicrophoneEnabled(enabled)
     this.microphoneEnabled = enabled
@@ -72,6 +73,10 @@ export class LiveKitSession {
 
   public isMicrophoneEnabled(): boolean {
     return this.microphoneEnabled
+  }
+
+  public isConnected(): boolean {
+    return this.room?.state === ConnectionState.Connected
   }
 
   public async disconnect(): Promise<void> {

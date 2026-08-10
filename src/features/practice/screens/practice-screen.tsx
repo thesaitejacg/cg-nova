@@ -53,6 +53,7 @@ export function PracticeScreen() {
     handleMicrophonePress,
     isLiveKit,
     isMicrophoneEnabled,
+    isLiveKitConnected,
     room,
   } = usePracticeScreen()
 
@@ -88,7 +89,7 @@ export function PracticeScreen() {
       <View style={[styles.bottomControls, { paddingBottom: Math.max(insets.bottom, 24) }]}>
         {subtitle && <SubtitleCard subtitle={subtitle} />}
         <MicrophoneButton
-          disabled={isLiveKit ? !session : (!isReadyForLearner && !audioCapture.isRecording)}
+          disabled={isLiveKit ? (!session || !isLiveKitConnected) : (!isReadyForLearner && !audioCapture.isRecording)}
           isRecording={isLiveKit ? isMicrophoneEnabled : audioCapture.isRecording}
           onPress={() => void handleMicrophonePress()}
         />
