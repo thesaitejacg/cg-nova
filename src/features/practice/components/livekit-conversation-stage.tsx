@@ -1,5 +1,5 @@
 import { RoomContext, useTrackVolume, useVoiceAssistant } from '@livekit/react-native'
-import { useCallback, useEffect, useRef } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 import { WebView } from 'react-native-webview'
 
@@ -143,22 +143,33 @@ function AuraWebView({ state, volume }: { state: string, volume: number }) {
   )
 }
 
-function LiveKitAura() {
+function LiveKitAuraBridge({ onUpdate }: { onUpdate: (state: string, volume: number) => void }) {
   const { audioTrack, state } = useVoiceAssistant()
   const volume = useTrackVolume(audioTrack)
 
-  return <AuraWebView state={state} volume={volume} />
+  useEffect(() => {
+    onUpdate(state, volume)
+  }, [onUpdate, state, volume])
+
+  return null
 }
 
 export function LiveKitConversationStage({ room }: { room: Room | null }) {
-  if (!room)
-    return null
+  const [agentState, setAgentState] = useState('connecting')
+  const [agentVolume, setAgentVolume] = useState(0)
+  const updateAura = useCallback((state: string, volume: number) => {
+    setAgentState(state)
+    setAgentVolume(volume)
+  }, [])
 
   return (
     <View style={styles.container}>
-      <RoomContext.Provider value={room}>
-        <LiveKitAura />
-      </RoomContext.Provider>
+      <AuraWebView state={agentState} volume={agentVolume} />
+      {room && (
+        <RoomContext.Provider value={room}>
+          <LiveKitAuraBridge onUpdate={updateAura} />
+        </RoomContext.Provider>
+      )}
     </View>
   )
 }
