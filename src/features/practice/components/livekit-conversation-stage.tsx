@@ -10,7 +10,7 @@ import { WebView } from 'react-native-webview'
 import type { Room } from 'livekit-client'
 import type { WebView as WebViewType } from 'react-native-webview'
 
-const COLUMN_COUNT = 5
+const COLUMN_COUNT = 21
 
 const styles = StyleSheet.create({
   container: { height: 320, width: 320 },
@@ -25,16 +25,16 @@ const gridHtml = String.raw`<!doctype html>
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
   <style>
     html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; background: transparent; }
-    #grid { align-content: center; display: grid; gap: 16px; grid-template-columns: repeat(5, 1fr); height: 100%; justify-content: center; width: 100%; }
-    .cell { align-self: center; background: rgba(31, 213, 249, 0.1); border-radius: 999px; height: 16px; justify-self: center; transition: background-color 100ms ease-out, box-shadow 100ms ease-out, transform 100ms ease-out; width: 16px; }
+    #grid { align-content: center; display: grid; gap: 6px; grid-template-columns: repeat(21, 1fr); height: 100%; justify-content: center; width: 100%; }
+    .cell { align-self: center; background: rgba(31, 213, 249, 0.1); border-radius: 999px; height: 7px; justify-self: center; transition: background-color 100ms ease-out, box-shadow 100ms ease-out, transform 100ms ease-out; width: 7px; }
     .cell.highlighted { background: #1FD5F9; box-shadow: 0 0 14px rgba(31, 213, 249, 0.85); transform: scale(1.08); }
   </style>
 </head>
 <body>
   <div id="grid"></div>
   <script>
-    const columns = 5;
-    const rows = 5;
+    const columns = 21;
+    const rows = 21;
     const interval = 100;
     const grid = document.getElementById('grid');
     const cells = Array.from({ length: columns * rows }, (_, index) => {
@@ -155,7 +155,7 @@ function LiveKitGridBridge({ onUpdate }: { onUpdate: (state: string, volumeBands
 
 export function LiveKitConversationStage({ room }: { room: Room | null }) {
   const [agentState, setAgentState] = useState('connecting')
-  const [agentVolumeBands, setAgentVolumeBands] = useState<number[]>(() => Array.from({ length: COLUMN_COUNT }).fill(0))
+  const [agentVolumeBands, setAgentVolumeBands] = useState<number[]>(() => Array.from({ length: COLUMN_COUNT }).fill(0) as number[])
   const updateGrid = useCallback((state: string, volumeBands: number[]) => {
     setAgentState(state)
     setAgentVolumeBands(volumeBands)
