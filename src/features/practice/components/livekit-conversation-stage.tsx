@@ -1,59 +1,133 @@
 import { RoomContext, useTrackVolume, useVoiceAssistant } from '@livekit/react-native'
-import { LinearGradient } from 'expo-linear-gradient'
-import { useEffect, useRef } from 'react'
-import { Animated, StyleSheet, View } from 'react-native'
+import { useCallback, useEffect, useRef } from 'react'
+import { StyleSheet, View } from 'react-native'
+import { WebView } from 'react-native-webview'
 
 import type { Room } from 'livekit-client'
+import type { WebView as WebViewType } from 'react-native-webview'
 
 const styles = StyleSheet.create({
-  aura: { alignItems: 'center', height: 360, justifyContent: 'center', width: 360 },
-  cloud: { backgroundColor: '#1FD5F9', borderRadius: 999, position: 'absolute' },
-  cloudOne: { height: 220, opacity: 0.12, width: 220 },
-  cloudTwo: { height: 290, opacity: 0.08, width: 290 },
-  cloudThree: { height: 350, opacity: 0.05, width: 350 },
-  core: { borderRadius: 999, height: 150, overflow: 'hidden', position: 'absolute', width: 150 },
+  container: { height: 380, width: 380 },
+  webView: { backgroundColor: 'transparent', flex: 1 },
 })
 
-function AgentAudioVisualizerAura() {
-  const { audioTrack, state } = useVoiceAssistant()
-  const volume = useTrackVolume(audioTrack)
-  const pulse = useRef(new Animated.Value(1)).current
-  const glow = useRef(new Animated.Value(0.35)).current
-  const isSpeaking = state === 'speaking'
-  const isActive = isSpeaking || state === 'thinking'
+const auraHtml = `<!doctype html>
+<html>
+<head>
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+  <style>
+    html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; background: transparent; }
+    canvas { display: block; width: 100%; height: 100%; }
+  </style>
+</head>
+<body>
+  <canvas id="aura"></canvas>
+  <script>
+    const canvas = document.getElementById('aura');
+    const ctx = canvas.getContext('2d');
+    let state = 'connecting';
+    let volume = 0;
+    let started = false;
+    let time = 0;
+
+    function resize() {
+      const ratio = window.devicePixelRatio || 1;
+      canvas.width = Math.floor(canvas.clientWidth * ratio);
+      canvas.height = Math.floor(canvas.clientHeight * ratio);
+      ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+    }
+
+    function paint() {
+      const width = canvas.clientWidth;
+      const height = canvas.clientHeight;
+      const x = width / 2;
+      const y = height / 2;
+      const active = state === 'speaking' || state === 'thinking';
+      const energy = Math.max(active ? 0.22 : 0.08, Math.min(volume, 1));
+      const breathing = active ? Math.sin(time * 0.0022) * 0.035 : Math.sin(time * 0.0012) * 0.012;
+      const radius = Math.min(width, height) * (0.18 + energy * 0.045 + breathing);
+
+      ctx.clearRect(0, 0, width, height);
+
+      for (let layer = 7; layer >= 0; layer--) {
+        const spread = radius * (1.2 + layer * 0.22);
+        const alpha = (0.025 + energy * 0.035) * (8 - layer) / 8;
+        const gradient = ctx.createRadialGradient(x, y, radius * 0.25, x, y, spread);
+        gradient.addColorStop(0, 'rgba(31, 213, 249, ' + alpha + ')');
+        gradient.addColorStop(0.48, 'rgba(31, 213, 249, ' + (alpha * 0.55) + ')');
+        gradient.addColorStop(1, 'rgba(31, 213, 249, 0)');
+        ctx.fillStyle = gradient;
+        ctx.beginPath();
+        ctx.arc(x, y, spread, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      const core = ctx.createRadialGradient(x - radius * 0.28, y - radius * 0.35, radius * 0.08, x, y, radius);
+      core.addColorStop(0, '#F7FEFF');
+      core.addColorStop(0.34, '#C5F8FF');
+      core.addColorStop(0.72, '#82EAF9');
+      core.addColorStop(1, '#1FD5F9');
+      ctx.fillStyle = core;
+      ctx.beginPath();
+      ctx.arc(x, y, radius, 0, Math.PI * 2);
+      ctx.fill();
+
+      time += 16;
+      requestAnimationFrame(paint);
+    }
+
+    window.addEventListener('resize', resize);
+    document.addEventListener('message', event => {
+      try {
+        const next = JSON.parse(event.data);
+        state = next.state || state;
+        volume = Number(next.volume) || 0;
+      } catch (_) {}
+    });
+    window.addEventListener('message', event => {
+      try {
+        const next = JSON.parse(event.data);
+        state = next.state || state;
+        volume = Number(next.volume) || 0;
+      } catch (_) {}
+    });
+    resize();
+    if (!started) { started = true; paint(); }
+  </script>
+</body>
+</html>`
+const auraSource = { html: auraHtml }
+
+function AuraWebView({ state, volume }: { state: string, volume: number }) {
+  const webViewRef = useRef<WebViewType>(null)
+  const payload = JSON.stringify({ state, volume })
+
+  const sendPayload = useCallback(() => {
+    webViewRef.current?.postMessage(payload)
+  }, [payload])
 
   useEffect(() => {
-    const normalizedVolume = Math.min(Math.max(volume, 0), 1)
-    const targetScale = isSpeaking
-      ? 1.05 + normalizedVolume * 0.25
-      : isActive ? 1.04 : 1
-    const targetGlow = isSpeaking
-      ? 0.45 + normalizedVolume * 0.45
-      : isActive ? 0.55 : 0.35
-
-    const animation = Animated.parallel([
-      Animated.spring(pulse, { damping: 14, stiffness: 120, toValue: targetScale, useNativeDriver: true }),
-      Animated.spring(glow, { damping: 16, stiffness: 120, toValue: targetGlow, useNativeDriver: true }),
-    ])
-    animation.start()
-    return () => animation.stop()
-  }, [glow, isActive, isSpeaking, pulse, volume])
+    sendPayload()
+  }, [sendPayload])
 
   return (
-    <View style={styles.aura}>
-      <Animated.View style={[styles.cloud, styles.cloudThree, { opacity: glow, transform: [{ scale: pulse }] }]} />
-      <Animated.View style={[styles.cloud, styles.cloudTwo, { opacity: glow, transform: [{ scale: pulse }] }]} />
-      <Animated.View style={[styles.cloud, styles.cloudOne, { opacity: glow, transform: [{ scale: pulse }] }]} />
-      <Animated.View style={[styles.core, { transform: [{ scale: pulse }] }]}>
-        <LinearGradient
-          colors={['#F5FEFF', '#B1F6FF', '#1FD5F9']}
-          end={{ x: 0.82, y: 0.9 }}
-          start={{ x: 0.12, y: 0.1 }}
-          style={{ flex: 1 }}
-        />
-      </Animated.View>
-    </View>
+    <WebView
+      ref={webViewRef}
+      javaScriptEnabled
+      onLoadEnd={sendPayload}
+      originWhitelist={['*']}
+      scrollEnabled={false}
+      source={auraSource}
+      style={styles.webView}
+    />
   )
+}
+
+function LiveKitAura() {
+  const { audioTrack, state } = useVoiceAssistant()
+  const volume = useTrackVolume(audioTrack)
+
+  return <AuraWebView state={state} volume={volume} />
 }
 
 export function LiveKitConversationStage({ room }: { room: Room | null }) {
@@ -61,8 +135,10 @@ export function LiveKitConversationStage({ room }: { room: Room | null }) {
     return null
 
   return (
-    <RoomContext.Provider value={room}>
-      <AgentAudioVisualizerAura />
-    </RoomContext.Provider>
+    <View style={styles.container}>
+      <RoomContext.Provider value={room}>
+        <LiveKitAura />
+      </RoomContext.Provider>
+    </View>
   )
 }
