@@ -14,15 +14,32 @@ export class ApiError extends Error {
 
 // Simple lock to prevent multiple simultaneous refresh calls
 let isRefreshing = false
-let refreshSubscribers: ((token: string) => void)[] = []
+const REQUEST_TIMEOUT_MS = 15_000
 
-function subscribeTokenRefresh(cb: (token: string) => void) {
+let refreshSubscribers: ((token: string | null) => void)[] = []
+
+function subscribeTokenRefresh(cb: (token: string | null) => void) {
   refreshSubscribers.push(cb)
 }
 
-function onRefreshed(token: string) {
+function onRefreshed(token: string | null) {
   refreshSubscribers.map(cb => cb(token))
   refreshSubscribers = []
+}
+
+async function fetchWithTimeout(url: string, init: RequestInit): Promise<globalThis.Response> {
+  const controller = new AbortController()
+  const onAbort = () => controller.abort()
+  init.signal?.addEventListener('abort', onAbort)
+  const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS)
+
+  try {
+    return await fetch(url, { ...init, signal: controller.signal })
+  }
+  finally {
+    clearTimeout(timeout)
+    init.signal?.removeEventListener('abort', onAbort)
+  }
 }
 
 async function makeRequest(
@@ -41,12 +58,14 @@ async function makeRequest(
   }
 
   try {
-    return await fetch(new URL(path, `${apiBaseUrl}/`).toString(), {
+    return await fetchWithTimeout(new URL(path, `${apiBaseUrl}/`).toString(), {
       ...init,
       headers,
     })
   }
-  catch {
+  catch (error) {
+    if (error instanceof Error && error.name === 'AbortError')
+      throw new ApiError('The request timed out. Please try again.', 'TIMEOUT', 408)
     throw new ApiError('Unable to reach the server.', 'NETWORK_ERROR', 0)
   }
 }
@@ -63,7 +82,7 @@ async function handleRefresh(): Promise<string | null> {
   if (!isRefreshing) {
     isRefreshing = true
     try {
-      const response = await fetch(new URL('/api/auth/refresh', `${apiBaseUrl}/`).toString(), {
+      const response = await fetchWithTimeout(new URL('/api/auth/refresh', `${apiBaseUrl}/`).toString(), {
         body: JSON.stringify({ refresh_token: refreshToken }),
         headers: {
           'Accept': 'application/json',
@@ -87,6 +106,7 @@ async function handleRefresh(): Promise<string | null> {
     catch {
       isRefreshing = false
       await clearAuth()
+      onRefreshed(null)
       return null
     }
   }

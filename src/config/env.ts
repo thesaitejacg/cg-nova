@@ -1,6 +1,6 @@
 type Environment = Readonly<{
   apiBaseUrl: string
-  learnerEmail: string
+  /** Retained for the dormant legacy websocket service; LiveKit is the only active transport. */
   websocketUrl: string
 }>
 
@@ -8,10 +8,9 @@ function readRequiredUrl(
   name: 'EXPO_PUBLIC_API_BASE_URL' | 'EXPO_PUBLIC_WS_URL',
   protocols: string[],
 ) {
-  const value
-    = name === 'EXPO_PUBLIC_API_BASE_URL'
-      ? process.env.EXPO_PUBLIC_API_BASE_URL
-      : process.env.EXPO_PUBLIC_WS_URL
+  const value = name === 'EXPO_PUBLIC_API_BASE_URL'
+    ? process.env.EXPO_PUBLIC_API_BASE_URL
+    : process.env.EXPO_PUBLIC_WS_URL
 
   if (!value) {
     throw new Error(`${name} is not configured. Copy .env.example to .env and set a value.`)
@@ -27,16 +26,9 @@ function readRequiredUrl(
 }
 
 export function getEnvironment(): Environment {
-  const learnerEmail = process.env.EXPO_PUBLIC_LEARNER_EMAIL
-  if (!learnerEmail) {
-    throw new Error(
-      'EXPO_PUBLIC_LEARNER_EMAIL is not configured. Copy .env.example to .env and set a value.',
-    )
-  }
-
   return {
     apiBaseUrl: readRequiredUrl('EXPO_PUBLIC_API_BASE_URL', ['http:', 'https:']),
-    learnerEmail,
-    websocketUrl: readRequiredUrl('EXPO_PUBLIC_WS_URL', ['ws:', 'wss:']),
+    // The websocket transport is dormant. Do not make LiveKit startup depend on its env var.
+    websocketUrl: process.env.EXPO_PUBLIC_WS_URL ?? '',
   }
 }

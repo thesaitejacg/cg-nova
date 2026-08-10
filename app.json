@@ -7,15 +7,15 @@
     "experiments": {
       "typedRoutes": true
     },
-    "autolinking": {
-      "nativeModulesDir": "./modules"
-    },
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.codegnan.nova"
+      "bundleIdentifier": "com.codegnan.nova",
+      "infoPlist": {
+        "NSMicrophoneUsageDescription": "Nova uses your microphone for real-time English conversations."
+      }
     },
     "android": {
       "package": "com.codegnan.nova",
@@ -39,17 +39,11 @@
     },
     "plugins": [
       "expo-router",
-      "./plugins/withDuixAvatar",
-      [
-        "expo-audio",
-        {
-          "recordAudioAndroid": true,
-          "microphonePermission": "Allow Nova to access your microphone for speaking practice."
-        }
-      ],
       "expo-asset",
       "expo-secure-store",
-      "expo-image"
+      "expo-image",
+      "@livekit/react-native-expo-plugin",
+      "@config-plugins/react-native-webrtc"
     ]
   }
 }

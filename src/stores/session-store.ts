@@ -4,6 +4,7 @@ import type {
   PracticeSession,
   PracticeSessionStatus,
   SessionSubtitle,
+  SessionTranscript,
 } from '@/features/practice/types'
 
 interface SessionState {
@@ -12,8 +13,10 @@ interface SessionState {
   session: PracticeSession | null
   status: PracticeSessionStatus
   subtitle: SessionSubtitle
+  transcripts: SessionTranscript[]
   clearError: () => void
   markRecordingSaved: (uri: string | null) => void
+  recordTranscript: (transcript: SessionTranscript) => void
   reset: () => void
   setError: (message: string) => void
   setSession: (session: PracticeSession) => void
@@ -32,8 +35,13 @@ export const useSessionStore = create<SessionState>(set => ({
   session: null,
   status: 'idle',
   subtitle: initialSubtitle,
+  transcripts: [],
   clearError: () => set({ errorMessage: null }),
   markRecordingSaved: uri => set({ lastRecordingUri: uri }),
+  recordTranscript: transcript => set(state => ({
+    subtitle: { speaker: transcript.speaker, text: transcript.text },
+    transcripts: [...state.transcripts, transcript],
+  })),
   reset: () =>
     set({
       errorMessage: null,
@@ -41,6 +49,7 @@ export const useSessionStore = create<SessionState>(set => ({
       session: null,
       status: 'idle',
       subtitle: initialSubtitle,
+      transcripts: [],
     }),
   setError: message => set({ errorMessage: message, status: 'error' }),
   setSession: session => set({ errorMessage: null, session, status: 'ready' }),

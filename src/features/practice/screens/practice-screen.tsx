@@ -1,91 +1,91 @@
-import { Stack } from 'expo-router'
-import { StyleSheet, Text, View } from 'react-native'
+import { Stack, useRouter } from 'expo-router'
+import { StatusBar } from 'expo-status-bar'
+import { Mic, MicOff, X } from 'lucide-react-native'
+import { Pressable, StyleSheet, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
-import { colors } from '@/theme/colors'
+import { useTheme } from '@/theme/tokens'
 
-import { DuixAvatarView } from '../../../../modules/duix-avatar'
-import { AvatarPlaceholder } from '../components/avatar-placeholder'
-import { MicrophoneButton } from '../components/microphone-button'
-import { SubtitleCard } from '../components/subtitle-card'
+import { LiveKitConversationStage } from '../components/livekit-conversation-stage'
 import { usePracticeScreen } from '../hooks/use-practice-screen'
-
-const styles = StyleSheet.create({
-  avatarContainer: { flex: 1, position: 'relative' as const },
-  avatarView: { flex: 1, height: '100%', width: '100%' },
-  bottomControls: {
-    alignItems: 'center' as const,
-    backgroundColor: colors.background,
-    gap: 16,
-    paddingBottom: 24,
-    paddingHorizontal: 24,
-    paddingTop: 16,
-    width: '100%',
-  },
-  errorBanner: {
-    alignItems: 'center' as const,
-    backgroundColor: colors.error,
-    borderRadius: 12,
-    flexDirection: 'row' as const,
-    gap: 12,
-    left: 24,
-    padding: 12,
-    position: 'absolute' as const,
-    right: 24,
-  },
-  errorText: { color: colors.textInverse, flex: 1, textAlign: 'center' as const },
-  dismissError: { padding: 4 },
-  screen: { backgroundColor: colors.background, flex: 1 },
-})
 
 export function PracticeScreen() {
   const insets = useSafeAreaInsets()
+  const router = useRouter()
+  const { colorModes } = useTheme()
   const {
-    errorMessage,
     clearError,
-    session,
-    subtitle,
-    isReadyForLearner,
-    audioCapture,
-    startAvatar,
-    handleStatus,
+    endSession,
+    errorMessage,
     handleMicrophonePress,
+    isLiveKitConnected,
+    isMicrophoneEnabled,
+    room,
   } = usePracticeScreen()
+
+  const handleEnd = async () => {
+    await endSession()
+    router.back()
+  }
+
+  const styles = StyleSheet.create({
+    screen: { backgroundColor: colorModes.background.primary, flex: 1 },
+    stage: { alignItems: 'center', flex: 1, justifyContent: 'flex-start', paddingTop: Math.max(insets.top, 24) },
+    controls: { alignItems: 'center', flexDirection: 'row', gap: 16, justifyContent: 'center' },
+    control: {
+      alignItems: 'center',
+      backgroundColor: colorModes.background.secondary,
+      borderColor: colorModes.border.primary,
+      borderRadius: 999,
+      borderWidth: 1,
+      height: 48,
+      justifyContent: 'center',
+      width: 48,
+    },
+    endControl: {
+      alignItems: 'center',
+      backgroundColor: colorModes.background.errorSolid,
+      borderRadius: 999,
+      height: 48,
+      justifyContent: 'center',
+      width: 48,
+    },
+    error: { color: colorModes.text.errorPrimary, fontSize: 14, marginBottom: 18, paddingHorizontal: 24, textAlign: 'center' },
+  })
 
   return (
     <View style={styles.screen}>
+      <StatusBar style="dark" />
       <Stack.Screen options={{ headerShown: false }} />
-
-      <View style={styles.avatarContainer}>
-        {session
-          ? (
-              <DuixAvatarView
-                onLayout={startAvatar}
-                onStatusChange={handleStatus}
-                style={styles.avatarView}
-              />
-            )
-          : (
-              <AvatarPlaceholder />
-            )}
-
-        {errorMessage && (
-          <View style={[styles.errorBanner, { top: insets.top + 16 }]}>
-            <Text style={styles.errorText}>{errorMessage}</Text>
-            <Text onPress={clearError} style={styles.dismissError}>
-              ✕
-            </Text>
-          </View>
-        )}
+      <View style={styles.stage}>
+        <LiveKitConversationStage
+          activeColor={colorModes.foreground.errorPrimary}
+          inactiveColor={colorModes.border.errorSubtle}
+          room={room}
+        />
       </View>
 
-      <View style={[styles.bottomControls, { paddingBottom: Math.max(insets.bottom, 24) }]}>
-        {subtitle && <SubtitleCard subtitle={subtitle} />}
-        <MicrophoneButton
-          disabled={!isReadyForLearner && !audioCapture.isRecording}
-          isRecording={audioCapture.isRecording}
+      {errorMessage && (
+        <Pressable accessibilityRole="alert" onPress={clearError}>
+          <Text style={styles.error}>{errorMessage}</Text>
+        </Pressable>
+      )}
+
+      <View style={[styles.controls, { paddingBottom: Math.max(insets.bottom, 28) }]}>
+        <Pressable
+          accessibilityLabel={isMicrophoneEnabled ? 'Mute microphone' : 'Unmute microphone'}
+          disabled={!isLiveKitConnected}
+          hitSlop={12}
           onPress={() => void handleMicrophonePress()}
-        />
+          style={[styles.control, !isLiveKitConnected && { opacity: 0.45 }]}
+        >
+          {isMicrophoneEnabled
+            ? <Mic color={colorModes.foreground.primary} size={22} />
+            : <MicOff color={colorModes.foreground.primary} size={22} />}
+        </Pressable>
+        <Pressable accessibilityLabel="End conversation" hitSlop={12} onPress={() => void handleEnd()} style={styles.endControl}>
+          <X color={colorModes.foreground.white} size={22} strokeWidth={2.5} />
+        </Pressable>
       </View>
     </View>
   )

@@ -1,5 +1,5 @@
 import { Component } from 'react'
-import { StyleSheet, Text, View } from 'react-native'
+import { Pressable, StyleSheet, Text, View } from 'react-native'
 
 import type { ErrorInfo, ReactNode } from 'react'
 
@@ -17,6 +17,19 @@ const styles = StyleSheet.create({
   message: {
     marginTop: 8,
     textAlign: 'center',
+  },
+  retry: {
+    backgroundColor: '#161616',
+    borderColor: '#353535',
+    borderRadius: 20,
+    borderWidth: 1,
+    marginTop: 20,
+    paddingHorizontal: 18,
+    paddingVertical: 11,
+  },
+  retryText: {
+    color: '#FFFFFF',
+    fontWeight: '600',
   },
 })
 
@@ -39,12 +52,19 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
     console.error('Unhandled application error', { error, errorInfo })
   }
 
+  private retry = (): void => {
+    this.setState({ error: null })
+  }
+
   public render(): ReactNode {
     if (this.state.error) {
       return (
         <View style={styles.container}>
           <Text style={styles.title}>Something went wrong</Text>
-          <Text style={styles.message}>Please restart Nova and try again.</Text>
+          <Text style={styles.message}>Try again. If the issue continues, restart Nova.</Text>
+          <Pressable accessibilityLabel="Try again" accessibilityRole="button" onPress={this.retry} style={styles.retry}>
+            <Text style={styles.retryText}>Try again</Text>
+          </Pressable>
         </View>
       )
     }

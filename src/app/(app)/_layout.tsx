@@ -13,6 +13,7 @@ export default function AppLayout() {
     <Stack screenOptions={{ headerShown: false }}>
       <Stack.Screen name="(tabs)" />
       <Stack.Screen name="practice" />
+      <Stack.Screen name="history/[sessionId]" />
     </Stack>
   )
 }
