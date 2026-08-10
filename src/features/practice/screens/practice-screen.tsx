@@ -4,21 +4,15 @@ import { Mic, MicOff, X } from 'lucide-react-native'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
+import { useTheme } from '@/theme/tokens'
+
 import { LiveKitConversationStage } from '../components/livekit-conversation-stage'
 import { usePracticeScreen } from '../hooks/use-practice-screen'
-
-const styles = StyleSheet.create({
-  screen: { backgroundColor: '#000000', flex: 1 },
-  stage: { alignItems: 'center', flex: 1, justifyContent: 'center' },
-  controls: { alignItems: 'center', flexDirection: 'row', gap: 16, justifyContent: 'center' },
-  control: { alignItems: 'center', backgroundColor: '#252525', borderColor: '#3A3A3A', borderRadius: 99, borderWidth: 1, height: 70, justifyContent: 'center', width: 70 },
-  endControl: { alignItems: 'center', backgroundColor: '#FFFFFF', borderRadius: 99, height: 70, justifyContent: 'center', width: 70 },
-  error: { color: '#FF8D8D', fontSize: 14, marginBottom: 18, paddingHorizontal: 24, textAlign: 'center' },
-})
 
 export function PracticeScreen() {
   const insets = useSafeAreaInsets()
   const router = useRouter()
+  const { colorModes } = useTheme()
   const {
     clearError,
     endSession,
@@ -34,12 +28,41 @@ export function PracticeScreen() {
     router.back()
   }
 
+  const styles = StyleSheet.create({
+    screen: { backgroundColor: colorModes.background.primary, flex: 1 },
+    stage: { alignItems: 'center', flex: 1, justifyContent: 'flex-start', paddingTop: Math.max(insets.top, 24) },
+    controls: { alignItems: 'center', flexDirection: 'row', gap: 16, justifyContent: 'center' },
+    control: {
+      alignItems: 'center',
+      backgroundColor: colorModes.background.secondary,
+      borderColor: colorModes.border.primary,
+      borderRadius: 999,
+      borderWidth: 1,
+      height: 28,
+      justifyContent: 'center',
+      width: 28,
+    },
+    endControl: {
+      alignItems: 'center',
+      backgroundColor: colorModes.background.errorSolid,
+      borderRadius: 999,
+      height: 28,
+      justifyContent: 'center',
+      width: 28,
+    },
+    error: { color: colorModes.text.errorPrimary, fontSize: 14, marginBottom: 18, paddingHorizontal: 24, textAlign: 'center' },
+  })
+
   return (
     <View style={styles.screen}>
-      <StatusBar style="light" />
+      <StatusBar style="dark" />
       <Stack.Screen options={{ headerShown: false }} />
       <View style={styles.stage}>
-        <LiveKitConversationStage room={room} />
+        <LiveKitConversationStage
+          activeColor={colorModes.foreground.errorPrimary}
+          inactiveColor={colorModes.border.errorSubtle}
+          room={room}
+        />
       </View>
 
       {errorMessage && (
@@ -52,13 +75,16 @@ export function PracticeScreen() {
         <Pressable
           accessibilityLabel={isMicrophoneEnabled ? 'Mute microphone' : 'Unmute microphone'}
           disabled={!isLiveKitConnected}
+          hitSlop={12}
           onPress={() => void handleMicrophonePress()}
           style={[styles.control, !isLiveKitConnected && { opacity: 0.45 }]}
         >
-          {isMicrophoneEnabled ? <Mic color="#FFFFFF" size={30} /> : <MicOff color="#FFFFFF" size={30} />}
+          {isMicrophoneEnabled
+            ? <Mic color={colorModes.foreground.primary} size={16} />
+            : <MicOff color={colorModes.foreground.primary} size={16} />}
         </Pressable>
-        <Pressable accessibilityLabel="End conversation" onPress={() => void handleEnd()} style={styles.endControl}>
-          <X color="#000000" size={34} strokeWidth={2.5} />
+        <Pressable accessibilityLabel="End conversation" hitSlop={12} onPress={() => void handleEnd()} style={styles.endControl}>
+          <X color={colorModes.foreground.white} size={16} strokeWidth={2.5} />
         </Pressable>
       </View>
     </View>

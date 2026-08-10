@@ -3,7 +3,7 @@ import {
   useMultibandTrackVolume,
   useVoiceAssistant,
 } from '@livekit/react-native'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 import { WebView } from 'react-native-webview'
 
@@ -19,15 +19,17 @@ const styles = StyleSheet.create({
 
 // Mirrors the official @agents-ui/agent-audio-visualizer-grid component. The
 // WebView is visual-only; the native LiveKit room supplies agent state/bands.
-const gridHtml = String.raw`<!doctype html>
+// eslint-disable-next-line max-lines-per-function
+function createGridHtml(activeColor: string, inactiveColor: string): string {
+  return String.raw`<!doctype html>
 <html>
 <head>
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
   <style>
     html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; background: transparent; }
     #grid { align-content: center; display: grid; gap: 6px; grid-template-columns: repeat(21, 1fr); height: 100%; justify-content: center; width: 100%; }
-    .cell { align-self: center; background: rgba(31, 213, 249, 0.1); border-radius: 999px; height: 7px; justify-self: center; transition: background-color 100ms ease-out, box-shadow 100ms ease-out, transform 100ms ease-out; width: 7px; }
-    .cell.highlighted { background: #1FD5F9; box-shadow: 0 0 14px rgba(31, 213, 249, 0.85); transform: scale(1.08); }
+    .cell { align-self: center; background: ${inactiveColor}; border-radius: 999px; height: 7px; justify-self: center; transition: background-color 100ms ease-out, box-shadow 100ms ease-out, transform 100ms ease-out; width: 7px; }
+    .cell.highlighted { background: ${activeColor}; box-shadow: 0 0 10px ${inactiveColor}; transform: scale(1.08); }
   </style>
 </head>
 <body>
@@ -114,11 +116,25 @@ const gridHtml = String.raw`<!doctype html>
   </script>
 </body>
 </html>`
-const gridSource = { html: gridHtml }
+}
 
-function GridWebView({ state, volumeBands }: { state: string, volumeBands: number[] }) {
+function GridWebView({
+  activeColor,
+  inactiveColor,
+  state,
+  volumeBands,
+}: {
+  activeColor: string
+  inactiveColor: string
+  state: string
+  volumeBands: number[]
+}) {
   const webViewRef = useRef<WebViewType>(null)
   const payload = JSON.stringify({ state, volumeBands })
+  const source = useMemo(
+    () => ({ html: createGridHtml(activeColor, inactiveColor) }),
+    [activeColor, inactiveColor],
+  )
   const sendPayload = useCallback(() => webViewRef.current?.postMessage(payload), [payload])
 
   useEffect(() => {
@@ -132,7 +148,7 @@ function GridWebView({ state, volumeBands }: { state: string, volumeBands: numbe
       onLoadEnd={sendPayload}
       originWhitelist={['*']}
       scrollEnabled={false}
-      source={gridSource}
+      source={source}
       style={styles.webView}
     />
   )
@@ -153,7 +169,15 @@ function LiveKitGridBridge({ onUpdate }: { onUpdate: (state: string, volumeBands
   return null
 }
 
-export function LiveKitConversationStage({ room }: { room: Room | null }) {
+export function LiveKitConversationStage({
+  activeColor,
+  inactiveColor,
+  room,
+}: {
+  activeColor: string
+  inactiveColor: string
+  room: Room | null
+}) {
   const [agentState, setAgentState] = useState('connecting')
   const [agentVolumeBands, setAgentVolumeBands] = useState<number[]>(() => Array.from({ length: COLUMN_COUNT }).fill(0) as number[])
   const updateGrid = useCallback((state: string, volumeBands: number[]) => {
@@ -163,7 +187,12 @@ export function LiveKitConversationStage({ room }: { room: Room | null }) {
 
   return (
     <View style={styles.container}>
-      <GridWebView state={agentState} volumeBands={agentVolumeBands} />
+      <GridWebView
+        activeColor={activeColor}
+        inactiveColor={inactiveColor}
+        state={agentState}
+        volumeBands={agentVolumeBands}
+      />
       {room && (
         <RoomContext.Provider value={room}>
           <LiveKitGridBridge onUpdate={updateGrid} />

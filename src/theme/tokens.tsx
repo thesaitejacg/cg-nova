@@ -35,7 +35,7 @@ interface ThemeContextValue {
 
 const ThemeContext = createContext<ThemeContextValue>({
   isDark: false,
-  preference: 'system',
+  preference: 'light',
   setTheme: () => undefined,
   colorModes: colorModes.light,
   spacing,
@@ -52,7 +52,7 @@ interface ThemeProviderProps {
 
 export function ThemeProvider({ children }: ThemeProviderProps) {
   const systemScheme = useColorScheme()
-  const [preference, setPreference] = useState<ThemePreference>('system')
+  const [preference, setPreference] = useState<ThemePreference>('light')
 
   const isDark = useMemo(() => {
     if (preference === 'dark')
