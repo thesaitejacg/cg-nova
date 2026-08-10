@@ -5,7 +5,6 @@ import {
   ConnectionState,
   Room,
   RoomEvent,
-  Track,
 } from 'livekit-client'
 
 import { createLiveKitTokenRequest } from '@/services/practice-session'
@@ -33,10 +32,10 @@ export class LiveKitSession {
     this.room = room
 
     room.on(RoomEvent.TrackSubscribed, (track) => {
-      if (track.kind === Track.Kind.Audio) {
-        track.attach()
+      // React Native does not have a DOM. LiveKit's native WebRTC audio
+      // session handles subscribed audio; track.attach() is browser-only.
+      if (track.kind === 'audio')
         callbacks.onRemoteAudio?.()
-      }
     })
     room.on(RoomEvent.Disconnected, () => callbacks.onStateChange?.('disconnected'))
     room.on(RoomEvent.ConnectionStateChanged, (state) => {
@@ -82,10 +81,8 @@ export class LiveKitSession {
   public async disconnect(): Promise<void> {
     const room = this.room
     this.room = null
-    if (room) {
-      room.remoteParticipants.forEach(participant => participant.audioTrackPublications.forEach(publication => publication.track?.detach()))
+    if (room)
       await room.disconnect()
-    }
     this.microphoneEnabled = false
     await AudioSession.stopAudioSession().catch(() => undefined)
   }
