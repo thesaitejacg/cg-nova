@@ -38,17 +38,17 @@ export function PracticeScreen() {
       borderColor: colorModes.border.primary,
       borderRadius: 999,
       borderWidth: 1,
-      height: 28,
+      height: 48,
       justifyContent: 'center',
-      width: 28,
+      width: 48,
     },
     endControl: {
       alignItems: 'center',
       backgroundColor: colorModes.background.errorSolid,
       borderRadius: 999,
-      height: 28,
+      height: 48,
       justifyContent: 'center',
-      width: 28,
+      width: 48,
     },
     error: { color: colorModes.text.errorPrimary, fontSize: 14, marginBottom: 18, paddingHorizontal: 24, textAlign: 'center' },
   })
@@ -80,11 +80,11 @@ export function PracticeScreen() {
           style={[styles.control, !isLiveKitConnected && { opacity: 0.45 }]}
         >
           {isMicrophoneEnabled
-            ? <Mic color={colorModes.foreground.primary} size={16} />
-            : <MicOff color={colorModes.foreground.primary} size={16} />}
+            ? <Mic color={colorModes.foreground.primary} size={22} />
+            : <MicOff color={colorModes.foreground.primary} size={22} />}
         </Pressable>
         <Pressable accessibilityLabel="End conversation" hitSlop={12} onPress={() => void handleEnd()} style={styles.endControl}>
-          <X color={colorModes.foreground.white} size={16} strokeWidth={2.5} />
+          <X color={colorModes.foreground.white} size={22} strokeWidth={2.5} />
         </Pressable>
       </View>
     </View>

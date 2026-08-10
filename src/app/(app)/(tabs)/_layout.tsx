@@ -1,5 +1,5 @@
 import { Tabs } from 'expo-router'
-import { Home, Settings } from 'lucide-react-native'
+import { History, Home, Settings } from 'lucide-react-native'
 
 import { useTheme } from '@/theme/tokens'
 
@@ -23,6 +23,13 @@ export default function TabLayout() {
         options={{
           title: 'Home',
           tabBarIcon: ({ color, size }) => <Home color={color} size={size} />,
+        }}
+      />
+      <Tabs.Screen
+        name="history"
+        options={{
+          title: 'History',
+          tabBarIcon: ({ color, size }) => <History color={color} size={size} />,
         }}
       />
       <Tabs.Screen

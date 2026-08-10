@@ -1,3 +1,4 @@
+import { useQueryClient } from '@tanstack/react-query'
 import { useCallback, useEffect, useRef } from 'react'
 
 import { liveKitSession } from '@/services/livekit/livekit-session'
@@ -8,6 +9,7 @@ import { useSessionStore } from '@/stores/session-store'
 import { usePracticeSession } from './use-practice-session'
 
 export function usePracticeScreen() {
+  const queryClient = useQueryClient()
   const hasStartedSessionRef = useRef(false)
   const hasEndedSessionRef = useRef(false)
   const errorMessage = useSessionStore(state => state.errorMessage)
@@ -46,6 +48,7 @@ export function usePracticeScreen() {
     try {
       if (session && user)
         await endSessionRequest(session.id, user.id)
+      await queryClient.invalidateQueries({ queryKey: ['learning-sessions'] })
     }
     catch (error) {
       setError(error instanceof Error ? error.message : 'Unable to end the practice session.')
@@ -54,7 +57,7 @@ export function usePracticeScreen() {
       await liveKitSession.disconnect()
       resetSession()
     }
-  }, [resetSession, session, setError, user])
+  }, [queryClient, resetSession, session, setError, user])
 
   const handleMicrophonePress = useCallback(async () => {
     try {
