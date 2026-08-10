@@ -8,7 +8,9 @@ export const colors = {
   muted: '#667085',
   success: '#039855',
   successSoft: '#ECFDF3',
+  error: '#D92D20',
+  errorSoft: '#FEF3F2',
   text: '#101828',
   textInverse: '#FFFFFF',
   textSubtle: '#475467',
-} as const;
+} as const

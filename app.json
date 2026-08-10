@@ -47,7 +47,9 @@
           "microphonePermission": "Allow Nova to access your microphone for speaking practice."
         }
       ],
-      "expo-asset"
+      "expo-asset",
+      "expo-secure-store",
+      "expo-image"
     ]
   }
 }

@@ -106,6 +106,7 @@ class DuixAvatarView(context: Context, appContext: AppContext) : ExpoView(contex
   }
 
   fun dispose() {
+    if (activeView === this) activeView = null
     isReady = false
     isInitializing = false
     duix?.release()

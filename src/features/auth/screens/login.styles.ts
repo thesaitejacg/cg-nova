@@ -1,0 +1,177 @@
+/* eslint-disable max-lines-per-function */
+import { StyleSheet } from 'react-native'
+
+import type { useTheme } from '@/theme/tokens'
+
+export function createStyles(theme: ReturnType<typeof useTheme>) {
+  const { colorModes, spacing, typography, radius } = theme
+  return StyleSheet.create({
+    container: {
+      alignItems: 'center',
+      flex: 1,
+      gap: 28,
+      paddingHorizontal: 29,
+      width: '100%',
+    },
+    header: {
+      alignItems: 'center',
+      marginBottom: spacing.xl,
+    },
+    title: {
+      color: colorModes.text.primary,
+      fontFamily: typography.fontFamily.inter,
+      fontSize: typography.fontSize['display-xs'],
+      fontWeight: typography.fontWeight.bold as never,
+      lineHeight: typography.lineHeight[36],
+      textAlign: 'center',
+    },
+    subtitle: {
+      color: colorModes.text.secondary,
+      fontFamily: typography.fontFamily.inter,
+      fontSize: typography.fontSize.md,
+      marginTop: spacing.sm,
+      textAlign: 'center',
+    },
+    errorText: {
+      color: colorModes.text.errorPrimary,
+      fontSize: typography.fontSize.sm,
+      fontWeight: typography.fontWeight.medium as never,
+      marginBottom: spacing.xs,
+      textAlign: 'center',
+      width: '100%',
+    },
+    footer: {
+      alignItems: 'center',
+      justifyContent: 'center',
+      marginTop: spacing.sm,
+      width: 280,
+    },
+    footerText: {
+      color: colorModes.text.secondary,
+      fontFamily: typography.fontFamily.inter,
+      fontSize: typography.fontSize.md,
+      lineHeight: typography.lineHeight[24],
+      textAlign: 'center',
+    },
+    form: {
+      alignItems: 'stretch',
+      gap: 16,
+      width: '100%',
+    },
+    forgotPasswordLink: {
+      color: colorModes.text.brandPrimary,
+      fontFamily: typography.fontFamily.inter,
+      fontSize: typography.fontSize.xs,
+      fontWeight: typography.fontWeight.medium as never,
+      lineHeight: typography.lineHeight[20],
+    },
+    heading: {
+      color: colorModes.text.primary,
+      fontFamily: typography.fontFamily.interBold,
+      fontSize: typography.fontSize['display-sm'],
+      fontWeight: typography.fontWeight.bold as never,
+      lineHeight: typography.lineHeight[38],
+      textAlign: 'center',
+    },
+    input: {
+      backgroundColor: colorModes.background.primary,
+      borderColor: colorModes.border.primary,
+      borderRadius: radius.md,
+      borderWidth: 1,
+      color: colorModes.text.primary,
+      fontFamily: typography.fontFamily.inter,
+      fontSize: typography.fontSize.md,
+      height: 48,
+      paddingHorizontal: spacing.md,
+      width: '100%',
+    },
+    inputContainer: {
+      gap: spacing.xs,
+      width: '100%',
+    },
+    keyboardView: {
+      backgroundColor: colorModes.background.primary,
+      flex: 1,
+    },
+    label: {
+      color: colorModes.text.primary,
+      fontFamily: typography.fontFamily.inter,
+      fontSize: typography.fontSize.md,
+      fontWeight: typography.fontWeight.regular as never,
+      lineHeight: typography.lineHeight[24],
+    },
+    loginButton: {
+      alignItems: 'center',
+      borderRadius: radius.lg,
+      height: 48,
+      justifyContent: 'center',
+      width: '100%',
+    },
+    loginButtonText: {
+      color: colorModes.text.white,
+      fontFamily: typography.fontFamily.inter,
+      fontSize: typography.fontSize.sm,
+      fontWeight: typography.fontWeight.semibold as never,
+      letterSpacing: 0.14,
+      lineHeight: typography.lineHeight[20],
+    },
+    loginButtonWrapper: {
+      borderRadius: radius.lg,
+      elevation: 2,
+      shadowColor: colorModes.text.primary,
+      shadowOffset: { width: 0, height: 4 },
+      shadowOpacity: 0.1,
+      shadowRadius: 6,
+      width: '100%',
+    },
+    passwordInput: {
+      color: colorModes.text.primary,
+      fontFamily: typography.fontFamily.inter,
+      fontSize: typography.fontSize.md,
+      height: '100%',
+      paddingLeft: spacing.md,
+      paddingRight: 48,
+      width: '100%',
+    },
+    passwordInputWrapper: {
+      backgroundColor: colorModes.background.primary,
+      borderColor: colorModes.border.primary,
+      borderRadius: radius.md,
+      borderWidth: 1,
+      flexDirection: 'row',
+      height: 48,
+      position: 'relative',
+      width: '100%',
+    },
+    passwordLabelRow: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      width: '100%',
+    },
+    eyeIcon: {
+      alignItems: 'center',
+      height: '100%',
+      justifyContent: 'center',
+      position: 'absolute',
+      right: 0,
+      width: 48,
+    },
+    registerLink: {
+      color: colorModes.text.brandPrimary,
+      fontWeight: typography.fontWeight.semibold as never,
+    },
+    scrollContainer: {
+      flexGrow: 1,
+      paddingTop: 276,
+      paddingBottom: 80,
+    },
+    subheading: {
+      color: colorModes.text.secondary,
+      fontFamily: typography.fontFamily.inter,
+      fontSize: typography.fontSize.md,
+      fontWeight: typography.fontWeight.regular as never,
+      lineHeight: typography.lineHeight[24],
+      textAlign: 'center',
+    },
+  })
+}
