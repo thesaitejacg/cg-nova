@@ -1,5 +1,6 @@
-import { BarVisualizer, RoomContext, useVoiceAssistant } from '@livekit/react-native'
-import { StyleSheet, Text, View } from 'react-native'
+import { RoomContext, useVoiceAssistant } from '@livekit/react-native'
+import { useEffect, useRef } from 'react'
+import { Animated, StyleSheet, Text, View } from 'react-native'
 
 import { colors } from '@/theme/colors'
 
@@ -23,23 +24,33 @@ const styles = StyleSheet.create({
     width: 220,
   },
   initials: { color: colors.brand, fontSize: 72, fontWeight: '800' },
-  visualizer: { height: 150, position: 'absolute', width: 190 },
+  halo: { borderColor: colors.brand, borderRadius: 999, borderWidth: 2, height: 190, position: 'absolute', width: 190 },
   title: { color: colors.text, fontSize: 24, fontWeight: '800', marginTop: 24 },
   subtitle: { color: colors.muted, fontSize: 14, marginTop: 8, textAlign: 'center' },
 })
 
 function LiveKitHalo() {
-  const { audioTrack, state } = useVoiceAssistant()
+  const { state } = useVoiceAssistant()
+  const pulse = useRef(new Animated.Value(1)).current
+
+  useEffect(() => {
+    const isActive = state === 'speaking' || state === 'thinking'
+    const animation = isActive
+      ? Animated.loop(
+          Animated.sequence([
+            Animated.timing(pulse, { duration: 850, toValue: 1.08, useNativeDriver: true }),
+            Animated.timing(pulse, { duration: 850, toValue: 1, useNativeDriver: true }),
+          ]),
+        )
+      : Animated.timing(pulse, { duration: 250, toValue: 1, useNativeDriver: true })
+
+    animation.start()
+    return () => animation.stop()
+  }, [pulse, state])
 
   return (
     <View style={styles.glow}>
-      <BarVisualizer
-        barCount={9}
-        options={{ barColor: colors.brand, barWidth: 10, maxHeight: 0.9, minHeight: 0.2 }}
-        state={state}
-        style={styles.visualizer}
-        trackRef={audioTrack}
-      />
+      <Animated.View style={[styles.halo, { opacity: state === 'disconnected' ? 0.35 : 0.8, transform: [{ scale: pulse }] }]} />
       <Text selectable style={styles.initials}>N</Text>
     </View>
   )
