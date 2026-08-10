@@ -4,8 +4,9 @@ import { useCallback, useState } from 'react'
 import { getEnvironment } from '@/config/env'
 import { avatarService } from '@/services/avatar/avatar-service'
 import { liveKitSession } from '@/services/livekit/livekit-session'
-import { createSessionRequest, identifyUserRequest } from '@/services/practice-session'
+import { createSessionRequest } from '@/services/practice-session'
 import { practiceWebSocketService } from '@/services/websocket/web-socket-service'
+import { useAuthStore } from '@/stores/auth-store'
 import { useSessionStore } from '@/stores/session-store'
 
 import type { PracticeSession } from '@/features/practice/types'
@@ -18,13 +19,15 @@ export function usePracticeSession() {
   const setError = useSessionStore(state => state.setError)
   const setSession = useSessionStore(state => state.setSession)
   const setStatus = useSessionStore(state => state.setStatus)
+  const user = useAuthStore(state => state.user)
   const [isMicrophoneEnabled, setIsMicrophoneEnabled] = useState(false)
   const { voiceTransport } = getEnvironment()
 
   const { isPending, mutateAsync } = useMutation({
     mutationFn: async (): Promise<PracticeSession> => {
-      const { learnerEmail } = getEnvironment()
-      const user = await identifyUserRequest(learnerEmail)
+      if (!user)
+        throw new Error('Please log in before starting a practice session.')
+
       const session = await createSessionRequest({ userId: user.id })
 
       if (voiceTransport === 'livekit') {

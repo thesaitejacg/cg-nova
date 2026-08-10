@@ -7,18 +7,12 @@ export interface CreatePracticeSessionInput {
   userId: string
 }
 
-export interface IdentifiedUser { id: string, email: string }
-
 export interface LiveKitSessionToken {
   token: string
   room_name: string
   livekit_url: string
   agent_name: string
   expires_in: number
-}
-
-export async function identifyUserRequest(email: string): Promise<IdentifiedUser> {
-  return api.post<IdentifiedUser>('/api/users/identify', { email })
 }
 
 export async function createSessionRequest(input: CreatePracticeSessionInput): Promise<PracticeSession> {

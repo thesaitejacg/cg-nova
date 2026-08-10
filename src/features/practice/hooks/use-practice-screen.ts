@@ -167,5 +167,6 @@ export function usePracticeScreen() {
     isLiveKit: voiceTransport === 'livekit',
     isMicrophoneEnabled,
     disconnect,
+    room: liveKitSession.getRoom(),
   }
 }

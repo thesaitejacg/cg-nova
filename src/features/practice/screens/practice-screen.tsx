@@ -53,6 +53,7 @@ export function PracticeScreen() {
     handleMicrophonePress,
     isLiveKit,
     isMicrophoneEnabled,
+    room,
   } = usePracticeScreen()
 
   return (
@@ -61,7 +62,7 @@ export function PracticeScreen() {
 
       <View style={styles.avatarContainer}>
         {isLiveKit
-          ? <LiveKitConversationStage />
+          ? <LiveKitConversationStage room={room} />
           : session
             ? (
                 <DuixAvatarView
