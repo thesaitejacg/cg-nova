@@ -6,8 +6,11 @@ import {
   Room,
   RoomEvent,
 } from 'livekit-client'
+import { AppState } from 'react-native'
 
 import { createLiveKitTokenRequest } from '@/services/practice-session'
+
+import type { AppStateStatus } from 'react-native'
 
 export type LiveKitConnectionState = 'disconnected' | 'connecting' | 'connected' | 'reconnecting'
 
@@ -28,8 +31,31 @@ export interface LiveKitSessionCallbacks {
 export class LiveKitSession {
   private room: Room | null = null
   private microphoneEnabled = false
+  private microphoneWasEnabledBeforeBackground = false
   private connectionGeneration = 0
   private connectPromise: Promise<void> | null = null
+
+  public constructor() {
+    AppState.addEventListener('change', (nextAppState) => {
+      void this.handleAppStateChange(nextAppState)
+    })
+  }
+
+  private async handleAppStateChange(nextAppState: AppStateStatus): Promise<void> {
+    if (nextAppState === 'active') {
+      if (this.microphoneWasEnabledBeforeBackground && this.isConnected()) {
+        await this.setMicrophoneEnabled(true).catch(() => undefined)
+      }
+      this.microphoneWasEnabledBeforeBackground = false
+      return
+    }
+
+    if (!this.microphoneEnabled || !this.isConnected())
+      return
+
+    this.microphoneWasEnabledBeforeBackground = true
+    await this.setMicrophoneEnabled(false).catch(() => undefined)
+  }
 
   public async connect(sessionId: string, callbacks: LiveKitSessionCallbacks = {}): Promise<void> {
     if (this.connectPromise)
@@ -147,6 +173,7 @@ export class LiveKitSession {
     if (room)
       await room.disconnect()
     this.microphoneEnabled = false
+    this.microphoneWasEnabledBeforeBackground = false
     await AudioSession.stopAudioSession().catch(() => undefined)
   }
 

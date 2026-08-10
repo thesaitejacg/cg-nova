@@ -12,7 +12,10 @@
     "userInterfaceStyle": "light",
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.codegnan.nova"
+      "bundleIdentifier": "com.codegnan.nova",
+      "infoPlist": {
+        "NSMicrophoneUsageDescription": "Nova uses your microphone for real-time English conversations."
+      }
     },
     "android": {
       "package": "com.codegnan.nova",
