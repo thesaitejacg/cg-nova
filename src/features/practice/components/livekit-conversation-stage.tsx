@@ -36,6 +36,8 @@ const gridHtml = String.raw`<!doctype html>
     const columns = 21;
     const rows = 21;
     const interval = 100;
+    const speakingSpread = 6;
+    const animationRadius = 5;
     const grid = document.getElementById('grid');
     const cells = Array.from({ length: columns * rows }, (_, index) => {
       const element = document.createElement('div');
@@ -50,9 +52,8 @@ const gridHtml = String.raw`<!doctype html>
 
     function connectingSequence() {
       const result = [];
-      const radius = Math.floor(Math.max(rows, columns) / 2);
       const centerY = Math.floor(rows / 2);
-      const topLeft = { x: Math.max(0, centerY - radius), y: Math.max(0, centerY - radius) };
+      const topLeft = { x: Math.max(0, centerY - animationRadius), y: Math.max(0, centerY - animationRadius) };
       const bottomRight = { x: columns - 1 - topLeft.x, y: Math.min(rows - 1, centerY + radius) };
       for (let x = topLeft.x; x <= bottomRight.x; x++) result.push({ x, y: topLeft.y });
       for (let y = topLeft.y + 1; y <= bottomRight.y; y++) result.push({ x: bottomRight.x, y });
@@ -66,8 +67,8 @@ const gridHtml = String.raw`<!doctype html>
       const middleY = Math.floor(rows / 2);
       if (state === 'thinking') {
         const result = [];
-        for (let x = 0; x < columns; x++) result.push({ x, y: middleY });
-        for (let x = columns - 1; x >= 0; x--) result.push({ x, y: middleY });
+        for (let x = middleX - animationRadius; x <= middleX + animationRadius; x++) result.push({ x, y: middleY });
+        for (let x = middleX + animationRadius; x >= middleX - animationRadius; x--) result.push({ x, y: middleY });
         return result;
       }
       if (state === 'connecting' || state === 'initializing') return connectingSequence();
@@ -80,13 +81,12 @@ const gridHtml = String.raw`<!doctype html>
         ? null
         : animationSequence()[sequenceIndex % animationSequence().length];
       const rowMidPoint = Math.floor(rows / 2);
-      const volumeChunk = 1 / (rowMidPoint + 1);
 
       cells.forEach((cell, index) => {
         const y = Math.floor(index / columns);
         const x = index % columns;
         const active = state === 'speaking'
-          ? (volumeBands[x] || 0) >= Math.abs(rowMidPoint - y) * volumeChunk
+          ? Math.abs(rowMidPoint - y) <= Math.round((volumeBands[x] || 0) * speakingSpread)
           : highlighted.x === x && highlighted.y === y;
         cell.classList.toggle('highlighted', active);
       });
